@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { initDB, pool } from '../db.js';
+
+function fakeDatabase(initialSubjects, duplicateIndex = false) {
+  let subjects = structuredClone(initialSubjects);
+  let snapshot;
+  const statements = [];
+  let released = false;
+  return {
+    get subjects() { return subjects; },
+    get statements() { return statements; },
+    get released() { return released; },
+    async query(sql, params = []) {
+      const statement = sql.trim();
+      statements.push(statement);
+      if (statement === 'BEGIN') snapshot = structuredClone(subjects);
+      if (statement === 'ROLLBACK') subjects = snapshot;
+      if (duplicateIndex && statement.startsWith('CREATE UNIQUE INDEX')) {
+        const error = new Error('duplicate key');
+        error.code = '23505';
+        throw error;
+      }
+      if (statement.startsWith('DELETE FROM subjects')) subjects.shift();
+      if (statement.startsWith('SELECT id FROM subjects')) return { rows: subjects.slice(0, 1) };
+      if (statement.startsWith('SELECT id FROM roles') || statement.startsWith('SELECT id FROM users')) {
+        return { rows: [{ id: 'existing' }] };
+      }
+      if (statement.startsWith('INSERT INTO subjects')) {
+        const existing = subjects.find(subject => subject.id === params[0]);
+        if (!existing) subjects.push({ id: params[0] });
+        else if (statement.includes('DO UPDATE')) existing.teacher = 'replaced';
+      }
+      return { rows: [] };
+    },
+    release() { released = true; },
+  };
+}
+
+test('initialisation des matières', async t => {
+  const originalConnect = pool.connect;
+  try {
+    await t.test('conserve les matières et enseignants existants', async () => {
+      const original = [
+        { id: 'francais-general', teacher: 'Enseignant personnalisé' },
+        { id: 'sully-francais-3eme', teacher: 'Autre enseignant' },
+        { id: 'sully-francais-4eme', teacher: 'Troisième enseignant' },
+      ];
+      const db = fakeDatabase(original);
+      pool.connect = async () => db;
+      await initDB();
+      assert.deepEqual(db.subjects, original);
+      assert.equal(db.statements.at(-1), 'COMMIT');
+      assert.equal(db.released, true);
+    });
+
+    await t.test('initialise les matières sur une base vide', async () => {
+      const db = fakeDatabase([]);
+      pool.connect = async () => db;
+      await initDB();
+      assert.ok(db.subjects.some(subject => subject.id === 'sully-1'));
+      assert.ok(db.subjects.some(subject => subject.id === 'annexe-1'));
+      assert.ok(db.subjects.some(subject => subject.id === 'sully-francais-3eme'));
+      assert.equal(db.statements.at(-1), 'COMMIT');
+      assert.equal(db.released, true);
+    });
+
+    await t.test('annule l’initialisation en présence de doublons', async () => {
+      const original = [{ id: 'subject-1' }, { id: 'subject-2' }];
+      const db = fakeDatabase(original, true);
+      pool.connect = async () => db;
+      await assert.rejects(initDB(), /Doublons de matières détectés/);
+      assert.deepEqual(db.subjects, original);
+      assert.equal(db.statements.at(-1), 'ROLLBACK');
+      assert.equal(db.released, true);
+    });
+  } finally {
+    pool.connect = originalConnect;
+    await pool.end();
+  }
+});
