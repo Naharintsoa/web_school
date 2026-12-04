@@ -48,7 +48,6 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [grades, setGrades] = useState<Grade[]>([]);
   const [allClassGrades, setAllClassGrades] = useState<Grade[]>([]);
-  const [allClassGradesAllTerms, setAllClassGradesAllTerms] = useState<Grade[]>([]);
   const [showReportCard, setShowReportCard] = useState(false);
   const [showSubjectManager, setShowSubjectManager] = useState(false);
   const [showCouncil, setShowCouncil] = useState(false);
@@ -56,6 +55,12 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
   const [showMultiPrint, setShowMultiPrint] = useState(false);
   const [multiPrintGrades, setMultiPrintGrades] = useState<Grade[]>([]);
   const [entryMode, setEntryMode] = useState<'student' | 'subject'>('student');
+  const [reportCardData, setReportCardData] = useState<{
+    studentGrades: Grade[];
+    allGradesAllTerms: Grade[];
+    classAvg: number;
+    stats: Record<string, ClassSubjectStats>;
+  } | null>(null);
 
   // Professeur principal — chargé depuis la base, éditable
   const fallbackTeacher = (() => {
@@ -115,7 +120,6 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
     ]);
     const classIds = new Set(allStudents.filter(s => s.grade === grade).map(s => s.id));
     setAllClassGrades(allGrades.filter(g => classIds.has(g.studentId) && g.term === selectedTerm));
-    setAllClassGradesAllTerms(allGrades.filter(g => classIds.has(g.studentId)));
   }, [grade, selectedTerm, currentYear, currentSchool]);
 
   const handleMultiPrint = async () => {
@@ -124,7 +128,9 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
       studentApi.getAll(currentYear, currentSchool),
       gradesApi.getAll(),
     ]);
-    const classIds = new Set(allStudents.filter(s => s.grade === grade).map(s => s.id));
+    const classStudents = allStudents.filter(s => s.grade === grade);
+    const classIds = new Set(classStudents.map(s => s.id));
+    setStudents(classStudents);
     setMultiPrintGrades(allGrades.filter(g => classIds.has(g.studentId)));
     setShowMultiPrint(true);
   };
@@ -181,10 +187,10 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
   };
 
   /** Calcul des stats de classe par matière */
-  const getClassStats = (): Record<string, ClassSubjectStats> => {
+  const getClassStats = (classGrades: Grade[]): Record<string, ClassSubjectStats> => {
     const stats: Record<string, ClassSubjectStats> = {};
     for (const subject of subjects) {
-      const sg = allClassGrades.filter(g => g.subjectId === subject.id);
+      const sg = classGrades.filter(g => g.subjectId === subject.id);
       stats[subject.id] = calculateClassStats(sg);
     }
     return stats;
@@ -260,13 +266,6 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
   }
 
   // Vue bulletin (plein écran, prête à imprimer) — rechargement forcé des données fraîches
-  const [reportCardData, setReportCardData] = useState<{
-    studentGrades: Grade[];
-    allGradesAllTerms: Grade[];
-    classAvg: number;
-    stats: Record<string, ClassSubjectStats>;
-  } | null>(null);
-
   const openReportCard = async () => {
     // Recharger les données fraîches depuis la base (comme le conseil de classe)
     const [allStudents, allGrades] = await Promise.all([
@@ -320,13 +319,13 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
     return (
       <BulletinMultiPrint
         students={students}
-        allGrades={allClassGradesAllTerms}
+        allGrades={multiPrintGrades}
         subjects={subjects}
         term={selectedTerm}
         schoolYear={currentYear}
         teacherName={principalTeacher}
-        classStats={getClassStats()}
-        classAverage={calculateAverage(allClassGrades)}
+        classStats={getClassStats(multiPrintGrades.filter(g => g.term === selectedTerm && activeSubjectIds.has(g.subjectId)))}
+        classAverage={calculateAverage(multiPrintGrades.filter(g => g.term === selectedTerm && activeSubjectIds.has(g.subjectId)))}
         onDone={() => setShowMultiPrint(false)}
       />
     );

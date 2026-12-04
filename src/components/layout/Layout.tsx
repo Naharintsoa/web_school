@@ -9,7 +9,7 @@ interface LayoutProps {
   userRole: string;
   activePath: string;
   onNavigate: (path: string) => void;
-  onLogout: () => void;
+  onLogout: () => Promise<void>;
 }
 
 export function Layout({ 

@@ -11,12 +11,13 @@ import {
 import { FR } from '../../constants/translations';
 import { useAuthContext } from '../../contexts/AuthContext';
 import { useSchool, SCHOOLS } from '../../contexts/SchoolContext';
+import { useToast } from '../../contexts/ToastContext';
 import type { Permission } from '../../types/auth';
 
 interface SidebarProps {
   onNavigate: (path: string) => void;
   activePath: string;
-  onLogout: () => void;
+  onLogout: () => Promise<void>;
   // Conservés pour compatibilité avec Layout mais non utilisés pour le filtrage
   role?: string;
 }
@@ -42,6 +43,7 @@ const MENU_ITEMS: MenuItem[] = [
 export function Sidebar({ onNavigate, activePath, onLogout }: SidebarProps) {
   const { hasPermission, hasAnyPermission, session } = useAuthContext();
   const { currentSchool, setCurrentSchool } = useSchool();
+  const { showToast } = useToast();
   const [optionsOpen, setOptionsOpen] = React.useState(
     activePath.startsWith('/options')
   );
@@ -210,7 +212,9 @@ export function Sidebar({ onNavigate, activePath, onLogout }: SidebarProps) {
         )}
 
         <button
-          onClick={onLogout}
+          onClick={() => {
+            onLogout().catch(() => showToast('Déconnexion impossible. Vérifiez votre connexion et réessayez.', 'error'));
+          }}
           className="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-indigo-300 hover:bg-indigo-800 hover:text-white transition-all"
         >
           <LogOut size={18} className="text-indigo-400" />

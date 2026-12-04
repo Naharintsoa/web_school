@@ -4,7 +4,7 @@
  * Toutes les opérations passent par l'API Express.
  * La session est gérée via cookie httpOnly (JWT).
  */
-import { apiFetch } from './api/client';
+import { ApiError, apiFetch } from './api/client';
 import type { AppUser, AppRole, AuthSession, Permission } from '../types/auth';
 import { ALL_PERMISSIONS } from '../types/auth';
 
@@ -18,8 +18,9 @@ import { ALL_PERMISSIONS } from '../types/auth';
 export async function initializeAuth(): Promise<AuthSession | null> {
   try {
     return await apiFetch<AuthSession>('/auth/me');
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    throw error;
   }
 }
 
@@ -42,17 +43,14 @@ export async function loginUser(
       method: 'POST',
       body: JSON.stringify({ username, password }),
     });
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    throw error;
   }
 }
 
 export async function logoutUser(): Promise<void> {
-  try {
-    await apiFetch<void>('/auth/logout', { method: 'POST' });
-  } catch {
-    // Ignorer l'erreur — le cookie sera quand même effacé côté serveur
-  }
+  await apiFetch<void>('/auth/logout', { method: 'POST' });
 }
 
 // ─── Gestion des utilisateurs (admin:users requis) ────────────────────────────

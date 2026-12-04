@@ -61,7 +61,7 @@ function App() {
 }
 
 /** Rendu des routes — séparé pour accéder aux hooks React Router */
-function AppRoutes({ user, onLogout }: { user: { name: string; role: string }; onLogout: () => void }) {
+function AppRoutes({ user, onLogout }: { user: { name: string; role: string }; onLogout: () => Promise<void> }) {
   const { hasPermission } = useAuthContext();
   const navValue = useNavigationProvider();
 

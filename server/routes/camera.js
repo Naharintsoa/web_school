@@ -3,6 +3,7 @@ import multer from 'multer';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -25,7 +26,7 @@ const upload = multer({
 
 // ─── POST /api/camera/remove-bg ──────────────────────────────────────────────
 
-router.post('/remove-bg', upload.single('image'), async (req, res) => {
+router.post('/remove-bg', requireAuth, upload.single('image'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Aucune image reçue.' });
 
   const apiKey = process.env.REMOVEBG_API_KEY;

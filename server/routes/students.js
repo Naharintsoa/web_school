@@ -128,9 +128,9 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const s = req.body;
   const id = 'student-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
-  let familyId = await resolveFamily(s.parentInfo, null);
-  if (!familyId) familyId = newFamilyId();
   try {
+    let familyId = await resolveFamily(s.parentInfo, null);
+    if (!familyId) familyId = newFamilyId();
     const { rows } = await pool.query(
       'INSERT INTO students (id,student_number,matricule,first_name,last_name,common_name,date_of_birth,gender,nationality,birth_city,birth_country,grade,cycle,photo_url,iss_number,exit_date,status,family_id,parent_info,enrollment_date,school_year,school) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) RETURNING *',
       [id, s.studentNumber??null, s.matricule??null, s.firstName, s.lastName, s.commonName??null, s.dateOfBirth??null, s.gender??null, s.nationality??null, s.birthCity??null, s.birthCountry??null, s.grade??null, s.cycle??null, s.photoUrl??null, s.issNumber??null, s.exitDate??null, s.status??'actif', familyId, JSON.stringify(s.parentInfo??{}), s.enrollmentDate??null, s.schoolYear??null, s.school??'sully']
@@ -145,12 +145,12 @@ router.post('/', async (req, res) => {
 router.put('/:id', async (req, res) => {
   const { id } = req.params;
   const s = req.body;
-  let familyId = await resolveFamily(s.parentInfo, id);
-  if (!familyId) {
-    const { rows: cur } = await pool.query('SELECT family_id FROM students WHERE id = $1', [id]);
-    familyId = cur[0]?.family_id ?? newFamilyId();
-  }
   try {
+    let familyId = await resolveFamily(s.parentInfo, id);
+    if (!familyId) {
+      const { rows: cur } = await pool.query('SELECT family_id FROM students WHERE id = $1', [id]);
+      familyId = cur[0]?.family_id ?? newFamilyId();
+    }
     const { rows } = await pool.query(
       'UPDATE students SET student_number=$1,matricule=$2,first_name=$3,last_name=$4,common_name=$5,date_of_birth=$6,gender=$7,nationality=$8,birth_city=$9,birth_country=$10,grade=$11,cycle=$12,photo_url=$13,iss_number=$14,exit_date=$15,status=$16,family_id=$17,parent_info=$18,enrollment_date=$19,school_year=$20,school=$21 WHERE id=$22 RETURNING *',
       [s.studentNumber??null, s.matricule??null, s.firstName, s.lastName, s.commonName??null, s.dateOfBirth??null, s.gender??null, s.nationality??null, s.birthCity??null, s.birthCountry??null, s.grade??null, s.cycle??null, s.photoUrl??null, s.issNumber??null, s.exitDate??null, s.status??'actif', familyId, JSON.stringify(s.parentInfo??{}), s.enrollmentDate??null, s.schoolYear??null, s.school??'sully', id]
