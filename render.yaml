@@ -1,14 +1,24 @@
 services:
   - type: web
-    name: college-sully
+    name: web_school
     runtime: node
+    region: oregon
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        sync: false   # à renseigner manuellement dans le dashboard Render
+        fromDatabase:
+          name: college-sully-local
+          property: connectionString
       - key: JWT_SECRET
         generateValue: true
+      - key: INITIAL_ADMIN_PASSWORD
+        sync: false
       - key: NODE_ENV
         value: production
+databases:
+  - name: college-sully-local
+    plan: free
+    region: oregon
+    diskSizeGB: 1

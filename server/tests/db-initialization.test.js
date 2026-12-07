@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initDB, pool } from '../db.js';
 
-function fakeDatabase(initialSubjects, duplicateIndex = false) {
+function fakeDatabase(initialSubjects, duplicateIndex = false, emptyAdmin = false) {
   let subjects = structuredClone(initialSubjects);
   let snapshot;
   const statements = [];
+  let insertedAdmin;
   let released = false;
   return {
     get subjects() { return subjects; },
@@ -23,16 +24,21 @@ function fakeDatabase(initialSubjects, duplicateIndex = false) {
       }
       if (statement.startsWith('DELETE FROM subjects')) subjects.shift();
       if (statement.startsWith('SELECT id FROM subjects')) return { rows: subjects.slice(0, 1) };
-      if (statement.startsWith('SELECT id FROM roles') || statement.startsWith('SELECT id FROM users')) {
+      if (statement.startsWith('SELECT id FROM roles')) {
         return { rows: [{ id: 'existing' }] };
+      }
+      if (statement.startsWith('SELECT id FROM users')) {
+        return { rows: emptyAdmin ? [] : [{ id: 'existing' }] };
       }
       if (statement.startsWith('INSERT INTO subjects')) {
         const existing = subjects.find(subject => subject.id === params[0]);
         if (!existing) subjects.push({ id: params[0] });
         else if (statement.includes('DO UPDATE')) existing.teacher = 'replaced';
       }
+      if (statement.startsWith('INSERT INTO users')) insertedAdmin = params;
       return { rows: [] };
     },
+    get insertedAdmin() { return insertedAdmin; },
     release() { released = true; },
   };
 }
@@ -73,6 +79,37 @@ test('initialisation des matières', async t => {
       assert.deepEqual(db.subjects, original);
       assert.equal(db.statements.at(-1), 'ROLLBACK');
       assert.equal(db.released, true);
+    });
+
+    await t.test('refuse de créer le super admin sans mot de passe initial', async () => {
+      const originalPassword = process.env.INITIAL_ADMIN_PASSWORD;
+      delete process.env.INITIAL_ADMIN_PASSWORD;
+      const db = fakeDatabase([], false, true);
+      pool.connect = async () => db;
+      try {
+        await assert.rejects(initDB(), /INITIAL_ADMIN_PASSWORD/);
+        assert.equal(db.statements.at(-1), 'ROLLBACK');
+        assert.equal(db.released, true);
+      } finally {
+        if (originalPassword === undefined) delete process.env.INITIAL_ADMIN_PASSWORD;
+        else process.env.INITIAL_ADMIN_PASSWORD = originalPassword;
+      }
+    });
+
+    await t.test('utilise le mot de passe fourni pour créer le super admin', async () => {
+      const originalPassword = process.env.INITIAL_ADMIN_PASSWORD;
+      process.env.INITIAL_ADMIN_PASSWORD = 'temporary-test-password';
+      const db = fakeDatabase([], false, true);
+      pool.connect = async () => db;
+      try {
+        await initDB();
+        assert.match(db.insertedAdmin[4], /^\$2[ab]\$/);
+        assert.notEqual(db.insertedAdmin[4], process.env.INITIAL_ADMIN_PASSWORD);
+        assert.equal(db.statements.at(-1), 'COMMIT');
+      } finally {
+        if (originalPassword === undefined) delete process.env.INITIAL_ADMIN_PASSWORD;
+        else process.env.INITIAL_ADMIN_PASSWORD = originalPassword;
+      }
     });
   } finally {
     pool.connect = originalConnect;

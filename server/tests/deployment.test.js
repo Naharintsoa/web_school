@@ -57,7 +57,12 @@ test('health et routage de production', async t => {
 
 test('le serveur de production refuse une configuration manquante', () => {
   const result = spawnSync(process.execPath, ['server/index.js'], {
-    env: { ...process.env, NODE_ENV: 'production', DATABASE_URL: '', JWT_SECRET: '' },
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      DATABASE_URL: '',
+      JWT_SECRET: '',
+    },
     encoding: 'utf8',
     timeout: 60000,
   });

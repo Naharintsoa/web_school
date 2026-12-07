@@ -166,7 +166,11 @@ export async function initDB() {
       'SELECT id FROM users WHERE is_super_admin = TRUE LIMIT 1'
     );
     if (admins.length === 0) {
-      const passwordHash = await bcrypt.hash('Admin@Sully2024', 12);
+      const initialAdminPassword = process.env.INITIAL_ADMIN_PASSWORD?.trim();
+      if (!initialAdminPassword) {
+        throw new Error('Configuration manquante : INITIAL_ADMIN_PASSWORD (création du compte administrateur initial).');
+      }
+      const passwordHash = await bcrypt.hash(initialAdminPassword, 12);
       await client.query(
         `INSERT INTO users (id, username, full_name, email, password_hash, role_id, is_active, is_super_admin, created_at)
          VALUES ($1, $2, $3, $4, $5, $6, TRUE, TRUE, NOW())
