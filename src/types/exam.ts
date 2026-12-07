@@ -8,6 +8,11 @@ export interface ExamSubject {
   fileUrl: string;
   uploadedAt: string;
   uploadedBy: string;
+  school?: string;
+  version?: number;
+  fileSize?: number;
+  fileType?: string;
+  legacy?: boolean;
 }
 
 export interface ExamFile {

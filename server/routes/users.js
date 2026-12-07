@@ -9,7 +9,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { pool } from '../db.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, canDelegatePermissions } from '../middleware/auth.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -20,7 +20,16 @@ function checkAdminUsers(req, res) {
     res.status(403).json({ message: 'Permission insuffisante.' });
     return false;
   }
+
   return true;
+}
+
+async function canManageRole(user, roleId) {
+  if (user.isSuperAdmin) return true;
+  const { rows } = await pool.query('SELECT permissions FROM roles WHERE id = $1', [roleId]);
+  if (rows.length === 0) return false;
+  const permissions = Array.isArray(rows[0].permissions) ? rows[0].permissions : JSON.parse(rows[0].permissions);
+  return canDelegatePermissions(user, permissions);
 }
 
 function rowToUser(row) {
@@ -61,6 +70,9 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ message: 'Champs obligatoires manquants.' });
   }
   try {
+    if (!await canManageRole(req.user, roleId)) {
+      return res.status(403).json({ message: 'Impossible d’attribuer ce rôle.' });
+    }
     const passwordHash = await bcrypt.hash(password, 12);
     const id = `user-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const { rows } = await pool.query(
@@ -92,6 +104,13 @@ router.put('/:id', async (req, res) => {
       return res.status(404).json({ message: 'Utilisateur introuvable.' });
     }
     const user = existing[0];
+    if (user.is_super_admin && !req.user.isSuperAdmin) {
+      return res.status(403).json({ message: 'Seul un super administrateur peut gérer ce compte.' });
+    }
+    if (!await canManageRole(req.user, user.role_id) ||
+        (roleId && !await canManageRole(req.user, roleId))) {
+      return res.status(403).json({ message: 'Impossible de gérer cet utilisateur ou ce rôle.' });
+    }
 
     if (user.is_super_admin && isActive === false) {
       return res.status(403).json({ message: 'Le super administrateur ne peut pas être désactivé.' });
@@ -140,6 +159,9 @@ router.patch('/:id/toggle', async (req, res) => {
       return res.status(404).json({ message: 'Utilisateur introuvable.' });
     }
     const user = existing[0];
+    if (!await canManageRole(req.user, user.role_id)) {
+      return res.status(403).json({ message: 'Impossible de gérer cet utilisateur.' });
+    }
     if (user.is_super_admin) {
       return res.status(403).json({ message: 'Le super administrateur ne peut pas être désactivé.' });
     }
@@ -160,12 +182,15 @@ router.delete('/:id', async (req, res) => {
   if (!checkAdminUsers(req, res)) return;
   const { id } = req.params;
   try {
-    const { rows: existing } = await pool.query('SELECT is_super_admin FROM users WHERE id = $1', [id]);
+    const { rows: existing } = await pool.query('SELECT is_super_admin, role_id FROM users WHERE id = $1', [id]);
     if (existing.length === 0) {
       return res.status(404).json({ message: 'Utilisateur introuvable.' });
     }
     if (existing[0].is_super_admin) {
       return res.status(403).json({ message: 'Le super administrateur ne peut pas être supprimé.' });
+    }
+    if (!await canManageRole(req.user, existing[0].role_id)) {
+      return res.status(403).json({ message: 'Impossible de gérer cet utilisateur.' });
     }
     await pool.query('DELETE FROM users WHERE id = $1', [id]);
     return res.status(204).end();

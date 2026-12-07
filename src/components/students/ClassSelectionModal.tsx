@@ -1,14 +1,13 @@
-import React from 'react';
-import type { Grade } from '../../types';
+import type { ClassLevel } from '../../types';
 import { FR } from '../../constants/translations';
 
 interface ClassSelectionModalProps {
-  onSelect: (grade: Grade) => void;
+  onSelect: (grade: ClassLevel) => void;
   onClose: () => void;
 }
 
-const PRIMARY_GRADES: Grade[] = ['PS', 'MS', 'GS', 'CP', 'CE1', 'CE2', 'CM1', 'CM2'];
-const COLLEGE_GRADES: Grade[] = ['6EME', '5EME', '4EME', '3EME'];
+const PRIMARY_GRADES: ClassLevel[] = ['PS', 'MS', 'GS', 'CP', 'CE1', 'CE2', 'CM1', 'CM2'];
+const COLLEGE_GRADES: ClassLevel[] = ['6EME', '5EME', '4EME', '3EME'];
 
 export function ClassSelectionModal({ onSelect, onClose }: ClassSelectionModalProps) {
   return (

@@ -1,5 +1,5 @@
 import React from 'react';
-import type { Student, Grade } from '../../types';
+import type { Student, ClassLevel } from '../../types';
 import { useSchoolYear } from '../../contexts/SchoolYearContext';
 import { useSchool } from '../../contexts/SchoolContext';
 import { getGradeCycle } from '../../utils/cycles';
@@ -10,7 +10,7 @@ import { FR } from '../../constants/translations';
 
 interface StudentFormProps {
   student?: Student;
-  initialGrade?: Grade;
+  initialGrade?: ClassLevel;
   onSubmit: (student: Omit<Student, 'id'>) => void;
   onCancel: () => void;
 }
@@ -33,11 +33,19 @@ export function StudentForm({ student, initialGrade, onSubmit, onCancel }: Stude
     firstName: student?.firstName || '',
     lastName: student?.lastName || '',
     commonName: student?.commonName || '',
+    version: student?.version,
     dateOfBirth: student?.dateOfBirth || '',
     gender: student?.gender || 'male',
+    nationality: student?.nationality,
+    birthCity: student?.birthCity,
+    birthCountry: student?.birthCountry,
     grade: initialGrade || student?.grade || 'PS',
     cycle: student?.cycle || (initialGrade ? getGradeCycle(initialGrade) : 'CYCLE1'),
     photoUrl: student?.photoUrl || '',
+    issNumber: student?.issNumber,
+    exitDate: student?.exitDate,
+    status: student?.status,
+    familyId: student?.familyId,
     parentInfo: student?.parentInfo || defaultParentInfo,
     enrollmentDate: student?.enrollmentDate || new Date().toISOString().split('T')[0],
     schoolYear: student?.schoolYear || currentYear,

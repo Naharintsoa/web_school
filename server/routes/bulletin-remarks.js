@@ -5,10 +5,10 @@
  */
 import { Router } from 'express';
 import { pool } from '../db.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireAnyPermission, denyUnlinkedParent } from '../middleware/auth.js';
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireAuth, denyUnlinkedParent);
 
 function rowToRemark(row) {
   return {
@@ -23,7 +23,7 @@ function rowToRemark(row) {
 }
 
 // GET /api/bulletin-remarks/:studentId/:term
-router.get('/:studentId/:term', async (req, res) => {
+router.get('/:studentId/:term', requireAnyPermission('grades:view', 'bulletin:view'), async (req, res) => {
   const { studentId, term } = req.params;
   try {
     const { rows } = await pool.query(
@@ -40,7 +40,7 @@ router.get('/:studentId/:term', async (req, res) => {
 
 // POST /api/bulletin-remarks/batch  { studentIds: [...], term }
 // Retourne toutes les remarques pour une liste d'élèves et un trimestre
-router.post('/batch', async (req, res) => {
+router.post('/batch', requireAnyPermission('grades:view', 'bulletin:view'), async (req, res) => {
   const { studentIds, term } = req.body;
   if (!Array.isArray(studentIds) || studentIds.length === 0) {
     return res.json([]);
@@ -58,7 +58,7 @@ router.post('/batch', async (req, res) => {
 });
 
 // PUT /api/bulletin-remarks/:studentId/:term  (upsert)
-router.put('/:studentId/:term', async (req, res) => {
+router.put('/:studentId/:term', requireAnyPermission('grades:edit'), async (req, res) => {
   const { studentId, term } = req.params;
   const { observation = '', mention = '', absences = '', demiJournees = '', retards = '' } = req.body;
   try {

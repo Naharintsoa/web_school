@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Users, Unlink, Link, X, Search, UserPlus } from 'lucide-react';
 import type { Student } from '../../types/student';
 import { studentApi } from '../../services/api';
+import { useToast } from '../../contexts/ToastContext';
 
 interface SiblingsSectionProps {
   student: Student;
@@ -11,6 +12,7 @@ interface SiblingsSectionProps {
 }
 
 export function SiblingsSection({ student, allStudents, onStudentUpdated, onOpenStudent }: SiblingsSectionProps) {
+  const { showToast } = useToast();
   const [siblings, setSiblings] = useState<Student[]>([]);
   const [loading, setLoading] = useState(false);
   const [showLinkModal, setShowLinkModal] = useState(false);
@@ -29,18 +31,26 @@ export function SiblingsSection({ student, allStudents, onStudentUpdated, onOpen
 
   const handleDetach = async (sibling: Student) => {
     if (!confirm(`Retirer ${sibling.firstName} ${sibling.lastName} de cette fratrie ?`)) return;
-    const updated = await studentApi.updateFamily(sibling.id, null);
-    setSiblings(prev => prev.filter(s => s.id !== sibling.id));
-    onStudentUpdated(updated);
+    try {
+      const updated = await studentApi.updateFamily(sibling.id, null, sibling.version);
+      setSiblings(prev => prev.filter(s => s.id !== sibling.id));
+      onStudentUpdated(updated);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Erreur lors de la modification de la fratrie.', 'error');
+    }
   };
 
   const handleLink = async (target: Student) => {
     if (!student.familyId) return;
-    const updated = await studentApi.updateFamily(target.id, student.familyId);
-    setSiblings(prev => [...prev, updated]);
-    onStudentUpdated(updated);
-    setShowLinkModal(false);
-    setLinkSearch('');
+    try {
+      const updated = await studentApi.updateFamily(target.id, student.familyId, target.version);
+      setSiblings(prev => [...prev, updated]);
+      onStudentUpdated(updated);
+      setShowLinkModal(false);
+      setLinkSearch('');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Erreur lors de la modification de la fratrie.', 'error');
+    }
   };
 
   // Candidats : élèves qui ne font pas partie de la même fratrie
@@ -111,7 +121,7 @@ export function SiblingsSection({ student, allStudents, onStudentUpdated, onOpen
                     title={`Ouvrir la fiche de ${sib.firstName}`}
                   >
                     {sib.photoUrl
-                      ? <img src={sib.photoUrl} alt="" className="w-full h-full object-cover" />
+                      ? <img src={sib.photoUrl} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                       : <span className="text-indigo-700 text-sm font-bold">{initials(sib)}</span>
                     }
                   </button>
@@ -200,7 +210,7 @@ export function SiblingsSection({ student, allStudents, onStudentUpdated, onOpen
                       >
                         <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0 overflow-hidden">
                           {c.photoUrl
-                            ? <img src={c.photoUrl} alt="" className="w-full h-full object-cover" />
+                            ? <img src={c.photoUrl} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                             : <span className="text-slate-500 text-xs font-bold">{initials(c)}</span>
                           }
                         </div>

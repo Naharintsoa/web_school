@@ -44,3 +44,25 @@ export async function requireAuth(req, res, next) {
     return res.status(500).json({ message: 'Erreur serveur.' });
   }
 }
+
+export function requireAnyPermission(...permissions) {
+  return (req, res, next) => {
+    if (req.user.isSuperAdmin || permissions.some(permission => req.user.permissions.includes(permission))) {
+      return next();
+    }
+    return res.status(403).json({ message: 'Permission insuffisante.' });
+  };
+}
+
+export function denyUnlinkedParent(req, res, next) {
+  if (!req.user.isSuperAdmin && req.user.roleId === 'parent') {
+    return res.status(403).json({ message: 'Accès parent indisponible tant que les enfants ne sont pas associés au compte.' });
+  }
+  return next();
+}
+
+export function canDelegatePermissions(user, permissions) {
+  return Array.isArray(permissions) &&
+    permissions.every(permission => typeof permission === 'string' &&
+      (user.isSuperAdmin || user.permissions.includes(permission)));
+}

@@ -4,12 +4,14 @@ import type { ArchivedStudent } from '../types/archive';
 import { studentApi } from '../services/api';
 import { archiveApi } from '../services/archiveApi';
 import { FR } from '../constants/translations';
+import { useToast } from '../contexts/ToastContext';
 
 export function useStudentOperations(
   initialStudents: Student[],
   grade: string,
   onStudentsChange: () => void
 ) {
+  const { showToast } = useToast();
   const [currentStudents, setCurrentStudents] = useState<Student[]>(initialStudents);
   const [archivedStudents, setArchivedStudents] = useState<ArchivedStudent[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -41,7 +43,7 @@ export function useStudentOperations(
 
     setIsLoading(true);
     try {
-      const updated = await studentApi.update(editingStudent.id, updatedStudent);
+      const updated = await studentApi.update(editingStudent.id, { ...updatedStudent, version: editingStudent.version });
       setCurrentStudents(prev => 
         prev.map(s => s.id === editingStudent.id ? updated : s)
       );
@@ -50,6 +52,7 @@ export function useStudentOperations(
       return true;
     } catch (error) {
       console.error('Error updating student:', error);
+      showToast(error instanceof Error ? error.message : 'Erreur lors de la modification.', 'error');
       return false;
     } finally {
       setIsLoading(false);
@@ -63,18 +66,15 @@ export function useStudentOperations(
 
     setIsLoading(true);
     try {
-      // Archive first
-      await archiveApi.archiveStudent(student, 'Supprimé de la classe');
+      await studentApi.delete(student.id, student.version, 'Supprimé de la classe');
       await loadArchivedStudents();
-
-      // Then delete
-      await studentApi.delete(student.id);
       setCurrentStudents(prev => prev.filter(s => s.id !== student.id));
       
       onStudentsChange();
       return true;
     } catch (error) {
       console.error('Error deleting student:', error);
+      showToast(error instanceof Error ? error.message : 'Erreur lors de la suppression.', 'error');
       return false;
     } finally {
       setIsLoading(false);
@@ -89,10 +89,9 @@ export function useStudentOperations(
     setIsLoading(true);
     try {
       const restored = await archiveApi.restoreStudent(archivedStudent);
-      const createdStudent = await studentApi.create(restored);
       
       if (restored.grade === grade) {
-        setCurrentStudents(prev => [...prev, createdStudent]);
+        setCurrentStudents(prev => [...prev, restored]);
       }
       
       await loadArchivedStudents();

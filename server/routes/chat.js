@@ -12,10 +12,10 @@
  */
 import { Router } from 'express';
 import { pool } from '../db.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireAnyPermission, denyUnlinkedParent } from '../middleware/auth.js';
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireAuth, denyUnlinkedParent, requireAnyPermission('students:view'), requireAnyPermission('grades:view'));
 
 const OLLAMA_URL     = process.env.OLLAMA_URL     || 'http://localhost:11434';
 const OLLAMA_MODEL   = process.env.OLLAMA_MODEL   || 'mistral';

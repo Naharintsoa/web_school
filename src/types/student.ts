@@ -37,6 +37,7 @@ export interface ParentInfo {
 
 export interface Student {
   id: string;
+  version?: number;
   studentNumber: number;
   matricule: string;
   firstName: string;

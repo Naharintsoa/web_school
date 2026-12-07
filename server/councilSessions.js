@@ -5,10 +5,11 @@ import { randomUUID } from 'crypto';
 
 const sessions = new Map();
 
-export function createSession({ grade, term, schoolYear, students = [], diapoData = null }) {
+export function createSession({ grade, term, schoolYear, students = [], diapoData = null, ownerId }) {
   const id = randomUUID().replace(/-/g, '').slice(0, 12);
   const session = {
     id,
+    ownerId,
     grade,
     term,
     schoolYear,
@@ -21,7 +22,7 @@ export function createSession({ grade, term, schoolYear, students = [], diapoDat
     diapoData,          // { slides, subjects, classStats, classAvg, isBrevet } | null
   };
   sessions.set(id, session);
-  setTimeout(() => sessions.delete(id), 4 * 60 * 60 * 1000);
+  setTimeout(() => sessions.delete(id), 4 * 60 * 60 * 1000).unref();
   return session;
 }
 

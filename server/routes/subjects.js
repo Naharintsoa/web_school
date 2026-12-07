@@ -8,7 +8,7 @@
  */
 import { Router } from 'express';
 import { pool } from '../db.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireAnyPermission } from '../middleware/auth.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -26,7 +26,7 @@ function rowToSubject(row) {
 }
 
 // ─── GET /api/subjects?school=sully[&grade=3EME] ─────────────────────────────
-router.get('/', async (req, res) => {
+router.get('/', requireAnyPermission('students:view', 'grades:view', 'teachers:view'), async (req, res) => {
   try {
     const { school, grade } = req.query;
 
@@ -69,7 +69,7 @@ router.get('/', async (req, res) => {
 
 // ─── PATCH /api/subjects/reorder  { ids: ['id1','id2',...] } ─────────────────
 // ids = tableau ordonné des IDs de matières → affecte display_order = index+1
-router.patch('/reorder', async (req, res) => {
+router.patch('/reorder', requireAnyPermission('teachers:manage', 'admin:settings'), async (req, res) => {
   const { ids } = req.body;
   if (!Array.isArray(ids) || ids.length === 0) {
     return res.status(400).json({ message: 'ids requis (tableau).' });
@@ -91,7 +91,7 @@ router.patch('/reorder', async (req, res) => {
 });
 
 // ─── POST /api/subjects ───────────────────────────────────────────────────────
-router.post('/', async (req, res) => {
+router.post('/', requireAnyPermission('teachers:manage', 'admin:settings'), async (req, res) => {
   const { name, coefficient, teacherName, school, grade } = req.body;
   if (!name?.trim()) return res.status(400).json({ message: 'Le nom de la matière est requis.' });
 
@@ -125,7 +125,7 @@ router.post('/', async (req, res) => {
 });
 
 // ─── PUT /api/subjects/:id ────────────────────────────────────────────────────
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireAnyPermission('teachers:manage', 'admin:settings'), async (req, res) => {
   const { name, coefficient, teacherName, grade } = req.body;
   if (!name?.trim()) return res.status(400).json({ message: 'Le nom de la matière est requis.' });
 
@@ -149,12 +149,15 @@ router.put('/:id', async (req, res) => {
 });
 
 // ─── DELETE /api/subjects/:id ─────────────────────────────────────────────────
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAnyPermission('teachers:manage', 'admin:settings'), async (req, res) => {
   try {
     const { rowCount } = await pool.query('DELETE FROM subjects WHERE id = $1', [req.params.id]);
     if (rowCount === 0) return res.status(404).json({ message: 'Matière introuvable.' });
     return res.status(204).end();
   } catch (err) {
+    if (err.code === '23503') {
+      return res.status(409).json({ message: 'Cette matière possède des sujets d’examen et ne peut pas être supprimée.' });
+    }
     console.error('Erreur suppression matière:', err);
     return res.status(500).json({ message: 'Erreur serveur.' });
   }

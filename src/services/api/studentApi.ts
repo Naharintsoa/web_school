@@ -28,18 +28,22 @@ export const studentApi = {
     });
   },
 
-  delete: async (id: string): Promise<void> => {
-    return apiFetch<void>(`/students/${id}`, { method: 'DELETE' });
+  delete: async (id: string, version: number | undefined, reason?: string): Promise<void> => {
+    return apiFetch<void>(`/students/${id}`, {
+      method: 'DELETE',
+      headers: version === undefined ? {} : { 'If-Match': String(version) },
+      body: JSON.stringify({ reason }),
+    });
   },
 
   getSiblings: async (familyId: string): Promise<Student[]> => {
     return apiFetch<Student[]>(`/students/family/${encodeURIComponent(familyId)}`);
   },
 
-  updateFamily: async (id: string, familyId: string | null): Promise<Student> => {
+  updateFamily: async (id: string, familyId: string | null, version: number | undefined): Promise<Student> => {
     return apiFetch<Student>(`/students/${id}/family`, {
       method: 'PATCH',
-      body: JSON.stringify({ familyId }),
+      body: JSON.stringify({ familyId, version }),
     });
   },
 

@@ -361,7 +361,7 @@ export function TeacherList() {
             </button>
           </div>
         </div>
-        <SubjectExams subject={toExamSubject(selectedSubject)} grade="6EME" />
+        <SubjectExams subject={toExamSubject(selectedSubject)} grade={selectedSubject.grade ?? '6EME'} assignedGrade={selectedSubject.grade ?? undefined} />
       </div>
     );
   }

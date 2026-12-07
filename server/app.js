@@ -18,6 +18,8 @@ import cameraRoutes from './routes/camera.js';
 import councilSessionRoutes from './routes/council-sessions.js';
 import bulletinRemarksRoutes from './routes/bulletin-remarks.js';
 import classTeachersRoutes from './routes/class-teachers.js';
+import examRoutes from './routes/exams.js';
+import { requireAuth, requireAnyPermission, denyUnlinkedParent } from './middleware/auth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DEV_ORIGIN = 'http://localhost:5173';
@@ -27,7 +29,7 @@ app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
 
 if (process.env.NODE_ENV !== 'production') {
-  app.use(cors({ origin: DEV_ORIGIN, credentials: true }));
+  app.use(cors({ origin: DEV_ORIGIN, credentials: true, exposedHeaders: ['ETag'] }));
 }
 
 app.get('/health', async (_req, res) => {
@@ -55,10 +57,11 @@ app.use('/api/camera', cameraRoutes);
 app.use('/api/council-sessions', councilSessionRoutes);
 app.use('/api/bulletin-remarks', bulletinRemarksRoutes);
 app.use('/api/class-teachers', classTeachersRoutes);
+app.use('/api/exams', examRoutes);
 app.use('/api', (_req, res) => res.status(404).json({ message: 'Route API introuvable.' }));
 
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-app.use('/uploads', (_req, res) => res.sendStatus(404));
+app.use('/uploads', requireAuth, denyUnlinkedParent, requireAnyPermission('students:view'),
+  express.static(path.join(__dirname, 'uploads')), (_req, res) => res.sendStatus(404));
 
 if (process.env.NODE_ENV === 'production') {
   const distPath = path.join(__dirname, '../dist');

@@ -21,6 +21,8 @@ export type Permission =
   // Notes
   | 'grades:view'
   | 'grades:edit'
+  | 'exams:view'
+  | 'exams:manage'
   // Professeurs
   | 'teachers:view'
   | 'teachers:manage'
@@ -42,6 +44,7 @@ export const ALL_PERMISSIONS: Permission[] = [
   'students:view', 'students:create', 'students:edit', 'students:delete',
   'classes:view', 'classes:manage',
   'grades:view', 'grades:edit',
+  'exams:view', 'exams:manage',
   'teachers:view', 'teachers:manage',
   'documents:generate',
   'import:use',
@@ -59,6 +62,8 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'classes:manage':   'Gérer les classes',
   'grades:view':      'Voir les notes',
   'grades:edit':      'Modifier les notes',
+  'exams:view':       'Voir les sujets d’examen',
+  'exams:manage':     'Gérer les sujets d’examen',
   'teachers:view':    'Voir les professeurs',
   'teachers:manage':  'Gérer les professeurs',
   'documents:generate': 'Générer des documents',
@@ -83,7 +88,7 @@ export const PERMISSION_GROUPS: { label: string; perms: Permission[] }[] = [
   },
   {
     label: 'Notes',
-    perms: ['grades:view', 'grades:edit'],
+    perms: ['grades:view', 'grades:edit', 'exams:view', 'exams:manage'],
   },
   {
     label: 'Documents & Import',

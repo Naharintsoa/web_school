@@ -116,7 +116,7 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
   const loadAllClassGrades = useCallback(async () => {
     const [allStudents, allGrades] = await Promise.all([
       studentApi.getAll(currentYear, currentSchool),
-      gradesApi.getAll(),
+      gradesApi.getForClass(currentYear, currentSchool, grade),
     ]);
     const classIds = new Set(allStudents.filter(s => s.grade === grade).map(s => s.id));
     setAllClassGrades(allGrades.filter(g => classIds.has(g.studentId) && g.term === selectedTerm));
@@ -126,7 +126,7 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
     // Recharger les données fraîches depuis la base
     const [allStudents, allGrades] = await Promise.all([
       studentApi.getAll(currentYear, currentSchool),
-      gradesApi.getAll(),
+      gradesApi.getForClass(currentYear, currentSchool, grade),
     ]);
     const classStudents = allStudents.filter(s => s.grade === grade);
     const classIds = new Set(classStudents.map(s => s.id));
@@ -156,13 +156,14 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
     if (selectedStudent) loadGrades(selectedStudent);
   }, [selectedTerm]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleGradeChange = async (subjectId: string, score: number, comments?: string) => {
+  const handleGradeChange = async (subjectId: string, score: number, comments: string | undefined, version: number) => {
     if (!selectedStudent) return;
     const subject = subjects.find(s => s.id === subjectId);
     if (!subject) return;
 
     const gradeRecord: Grade = {
       id: `${selectedStudent.id}-${subjectId}-${selectedTerm}`,
+      version,
       studentId: selectedStudent.id,
       subjectId,
       term: selectedTerm,
@@ -180,9 +181,9 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
     await loadGrades(selectedStudent);
   };
 
-  const handleGradeDelete = async (subjectId: string) => {
+  const handleGradeDelete = async (subjectId: string, version: number) => {
     if (!selectedStudent) return;
-    await gradesApi.deleteByCompositeKey(selectedStudent.id, subjectId, selectedTerm);
+    await gradesApi.deleteByCompositeKey(selectedStudent.id, subjectId, selectedTerm, version);
     await loadGrades(selectedStudent);
   };
 
@@ -228,7 +229,7 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
     // Recharger TOUTES les données de la classe depuis la base (toujours frais)
     const [allStudents, allGrades] = await Promise.all([
       studentApi.getAll(currentYear, currentSchool),
-      gradesApi.getAll(),
+      gradesApi.getForClass(currentYear, currentSchool, grade),
     ]);
     const classIds = new Set(allStudents.filter(s => s.grade === grade).map(s => s.id));
     // MÊME filtre que le bulletin : terme + matières actives uniquement
@@ -270,7 +271,7 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
     // Recharger les données fraîches depuis la base (comme le conseil de classe)
     const [allStudents, allGrades] = await Promise.all([
       studentApi.getAll(currentYear, currentSchool),
-      gradesApi.getAll(),
+      gradesApi.getForClass(currentYear, currentSchool, grade),
     ]);
     const classIds = new Set(allStudents.filter(s => s.grade === grade).map(s => s.id));
     const freshAllTermsGrades = allGrades.filter(g => classIds.has(g.studentId) && activeSubjectIds.has(g.subjectId));

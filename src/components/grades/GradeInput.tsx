@@ -9,7 +9,7 @@
  * - Quand une note est saisie, une appréciation est générée automatiquement
  *   si aucune n'a encore été écrite. Elle reste modifiable manuellement.
  */
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { Subject, Grade } from '../../types';
 import { getDefaultAppreciation } from '../../utils/grades';
 
@@ -18,8 +18,8 @@ interface GradeInputProps {
   subjects: Subject[];
   term: 1 | 2 | 3;
   grades: Grade[];
-  onGradeChange: (subjectId: string, score: number, comments?: string) => Promise<void>;
-  onGradeDelete: (subjectId: string) => Promise<void>;
+  onGradeChange: (subjectId: string, score: number, comments: string | undefined, version: number) => Promise<void>;
+  onGradeDelete: (subjectId: string, version: number) => Promise<void>;
 }
 
 /** Ligne de saisie pour une matière — gère son propre état local */
@@ -30,20 +30,25 @@ function SubjectGradeRow({
   studentId: string;
   term: 1 | 2 | 3;
   savedGrade: Grade | undefined;
-  onSave: (subjectId: string, score: number, comments?: string) => Promise<void>;
-  onDelete: (subjectId: string) => Promise<void>;
+  onSave: (subjectId: string, score: number, comments: string | undefined, version: number) => Promise<void>;
+  onDelete: (subjectId: string, version: number) => Promise<void>;
 }) {
   const [localScore, setLocalScore] = useState<string>(
     savedGrade?.score !== undefined ? String(savedGrade.score) : ''
   );
   const [localComments, setLocalComments] = useState<string>(savedGrade?.comments ?? '');
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const editVersion = useRef(savedGrade?.version ?? 0);
+  const focused = useRef(false);
 
   // Resynchroniser si les données externes changent (changement d'élève ou de trimestre)
   useEffect(() => {
+    if (focused.current || isSaving || saveError) return;
     setLocalScore(savedGrade?.score !== undefined ? String(savedGrade.score) : '');
     setLocalComments(savedGrade?.comments ?? '');
-  }, [savedGrade?.score, savedGrade?.comments, studentId, term]);
+    editVersion.current = savedGrade?.version ?? 0;
+  }, [savedGrade?.score, savedGrade?.comments, savedGrade?.version, studentId, term, isSaving, saveError]);
 
   const scoreNum = localScore === '' ? undefined : parseFloat(localScore);
   const hasScore = scoreNum !== undefined && !isNaN(scoreNum);
@@ -57,13 +62,14 @@ function SubjectGradeRow({
   /** Sauvegarde quand on quitte le champ score.
    *  Si aucune appréciation n'a été saisie, en génère une automatiquement. */
   const handleScoreBlur = async () => {
+    focused.current = false;
     if (isSaving) return;
     setIsSaving(true);
     try {
       if (localScore.trim() === '') {
         // Champ vidé → supprimer la note si elle existait
         if (savedGrade !== undefined) {
-          await onDelete(subject.id);
+          await onDelete(subject.id, editVersion.current);
           setLocalComments('');
         }
       } else {
@@ -79,8 +85,11 @@ function SubjectGradeRow({
           setLocalComments(autoComment);
         }
 
-        await onSave(subject.id, val, autoComment || undefined);
+        await onSave(subject.id, val, autoComment || undefined, editVersion.current);
       }
+      setSaveError('');
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Erreur lors de la sauvegarde.');
     } finally {
       setIsSaving(false);
     }
@@ -88,10 +97,14 @@ function SubjectGradeRow({
 
   /** Sauvegarde quand on quitte le champ appréciation */
   const handleCommentsBlur = async () => {
+    focused.current = false;
     if (isSaving || !hasScore) return;
     setIsSaving(true);
     try {
-      await onSave(subject.id, scoreNum!, localComments || undefined);
+      await onSave(subject.id, scoreNum!, localComments || undefined, editVersion.current);
+      setSaveError('');
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Erreur lors de la sauvegarde.');
     } finally {
       setIsSaving(false);
     }
@@ -132,8 +145,10 @@ function SubjectGradeRow({
             type="number"
             min="0" max="20" step="0.5"
             value={localScore}
+            disabled={isSaving}
             placeholder="—"
             onChange={e => setLocalScore(e.target.value)}
+            onFocus={() => { focused.current = true; }}
             onBlur={handleScoreBlur}
             className={`block w-full rounded-lg border px-3 py-2 text-sm text-center font-bold shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 ${scoreBg}`}
           />
@@ -151,12 +166,14 @@ function SubjectGradeRow({
             type="text"
             value={localComments}
             placeholder={hasScore ? "Appréciation générée automatiquement…" : "Saisissez d'abord une note"}
-            disabled={!hasScore}
+            disabled={isSaving || !hasScore}
             onChange={e => setLocalComments(e.target.value)}
+            onFocus={() => { focused.current = true; }}
             onBlur={handleCommentsBlur}
             className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed"
           />
         </div>
+        {saveError && <p className="mt-2 text-sm text-red-600" role="alert">{saveError}</p>}
       </div>
     </div>
   );

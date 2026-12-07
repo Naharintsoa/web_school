@@ -5,6 +5,8 @@ import type { ImportRow, ImportResult } from '../../utils/gradesExportImport';
 import { gradesApi } from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
 import type { Student, Subject } from '../../types';
+import { useSchoolYear } from '../../contexts/SchoolYearContext';
+import { useSchool } from '../../contexts/SchoolContext';
 
 interface Props {
   students: Student[];
@@ -17,6 +19,8 @@ interface Props {
 
 export function GradesImportModal({ students, subjects, term, grade, onClose, onImported }: Props) {
   const { showToast } = useToast();
+  const { currentYear } = useSchoolYear();
+  const { currentSchool } = useSchool();
   const inputRef = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [fileName, setFileName] = useState('');
@@ -41,10 +45,15 @@ export function GradesImportModal({ students, subjects, term, grade, onClose, on
   const handleConfirm = async () => {
     if (!result || result.valid.length === 0) return;
     setSaving(true);
+    let completed = 0;
     try {
+      const existing = await gradesApi.getForClass(currentYear, currentSchool, grade);
+      const versions = new Map(existing.filter(g => g.term === term).map(g => [`${g.studentId}:${g.subjectId}`, g.version]));
       for (const row of result.valid) {
-        await gradesApi.update({
+        const key = `${row.student.id}:${row.subjectId}`;
+        const saved = await gradesApi.update({
           id: `${row.student.id}-${row.subjectId}-${term}`,
+          version: versions.get(key) ?? 0,
           studentId:   row.student.id,
           subjectId:   row.subjectId,
           term,
@@ -56,12 +65,15 @@ export function GradesImportModal({ students, subjects, term, grade, onClose, on
           minScore:    0,
           maxScore:    20,
         });
+        versions.set(key, saved.version);
+        completed += 1;
       }
       showToast(`${result.valid.length} note(s) importée(s) avec succès.`, 'success');
       onImported();
       onClose();
-    } catch {
-      showToast('Erreur lors de la sauvegarde.', 'error');
+    } catch (error) {
+      showToast(`${completed} note(s) enregistrée(s). ${error instanceof Error ? error.message : 'Erreur lors de la sauvegarde.'}`, 'error');
+      if (completed > 0) onImported();
     } finally {
       setSaving(false);
     }

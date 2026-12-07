@@ -12,6 +12,7 @@ import { CertificatePreview } from '../classes/certificates/CertificatePreview';
 import { IdentityCardPreview } from '../classes/identity-cards/IdentityCardPreview';
 import { BadgePreview } from '../badges/BadgePreview';
 import { studentApi } from '../../services/api';
+import { useToast } from '../../contexts/ToastContext';
 
 type Tab = 'classe' | 'adresse' | 'parents' | 'fratrie' | 'sante' | 'photos' | 'documents';
 type DocPreview = 'scolarite' | 'radiation' | 'scolarite-doublon' | 'radiation-doublon' | 'identity' | 'badge' | null;
@@ -41,6 +42,7 @@ function dossierScore(s: Student): number {
 }
 
 export function StudentDetailsModal({ student, allStudents = [], onClose, onEdit, onDelete }: Props) {
+  const { showToast } = useToast();
   const [current, setCurrent] = useState<Student>(student);
   const [activeTab, setActiveTab] = useState<Tab>('classe');
   const [docPreview, setDocPreview] = useState<DocPreview>(null);
@@ -71,10 +73,15 @@ export function StudentDetailsModal({ student, allStudents = [], onClose, onEdit
 
   const savePartial = async (patch: Partial<Omit<Student, 'id'>>) => {
     const payload = { ...current, ...patch };
-    const updated = await studentApi.update(current.id, payload);
-    setCurrent(updated);
-    onEdit(updated);
-    return updated;
+    try {
+      const updated = await studentApi.update(current.id, payload);
+      setCurrent(updated);
+      onEdit(updated);
+      return updated;
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Erreur lors de la modification.', 'error');
+      throw error;
+    }
   };
 
   // ── Prévisualisations documents ──────────────────────────────────────────

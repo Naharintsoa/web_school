@@ -4,12 +4,14 @@
  * de la classe pour le trimestre sélectionné.
  * Sauvegarde automatique au blur (quitter le champ).
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { Student, Subject } from '../../types';
 import type { Grade } from '../../types/grade';
 import { gradesApi } from '../../services/api';
 import { getDefaultAppreciation, calculateAverage } from '../../utils/grades';
+import { useSchoolYear } from '../../contexts/SchoolYearContext';
+import { useSchool } from '../../contexts/SchoolContext';
 
 interface SubjectGradeEntryProps {
   students: Student[];
@@ -31,17 +33,22 @@ function StudentGradeRow({
   subject: Subject;
   term: 1 | 2 | 3;
   savedGrade: Grade | undefined;
-  onSave: (studentId: string, score: number, comments?: string) => Promise<void>;
-  onDelete: (studentId: string) => Promise<void>;
+  onSave: (studentId: string, score: number, comments: string | undefined, version: number) => Promise<void>;
+  onDelete: (studentId: string, version: number) => Promise<void>;
 }) {
   const [localScore, setLocalScore]     = useState(savedGrade?.score !== undefined ? String(savedGrade.score) : '');
   const [localComment, setLocalComment] = useState(savedGrade?.comments ?? '');
   const [saving, setSaving]             = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const editVersion = useRef(savedGrade?.version ?? 0);
+  const focused = useRef(false);
 
   useEffect(() => {
+    if (focused.current || saving || saveError) return;
     setLocalScore(savedGrade?.score !== undefined ? String(savedGrade.score) : '');
     setLocalComment(savedGrade?.comments ?? '');
-  }, [savedGrade?.score, savedGrade?.comments, student.id, term, subject.id]);
+    editVersion.current = savedGrade?.version ?? 0;
+  }, [savedGrade?.score, savedGrade?.comments, savedGrade?.version, student.id, term, subject.id, saving, saveError]);
 
   const scoreNum  = localScore === '' ? undefined : parseFloat(localScore);
   const hasScore  = scoreNum !== undefined && !isNaN(scoreNum);
@@ -53,12 +60,13 @@ function StudentGradeRow({
     :                  'border-red-400 bg-red-50 text-red-800';
 
   const handleScoreBlur = async () => {
+    focused.current = false;
     if (saving) return;
     setSaving(true);
     try {
       if (localScore.trim() === '') {
         if (savedGrade !== undefined) {
-          await onDelete(student.id);
+          await onDelete(student.id, editVersion.current);
           setLocalComment('');
         }
       } else {
@@ -66,18 +74,25 @@ function StudentGradeRow({
         setLocalScore(String(val));
         const auto = localComment.trim() === '' ? getDefaultAppreciation(val) : localComment;
         if (localComment.trim() === '') setLocalComment(auto);
-        await onSave(student.id, val, auto || undefined);
+        await onSave(student.id, val, auto || undefined, editVersion.current);
       }
+      setSaveError('');
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Erreur lors de la sauvegarde.');
     } finally {
       setSaving(false);
     }
   };
 
   const handleCommentBlur = async () => {
+    focused.current = false;
     if (saving || !hasScore) return;
     setSaving(true);
     try {
-      await onSave(student.id, scoreNum!, localComment || undefined);
+      await onSave(student.id, scoreNum!, localComment || undefined, editVersion.current);
+      setSaveError('');
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Erreur lors de la sauvegarde.');
     } finally {
       setSaving(false);
     }
@@ -89,7 +104,7 @@ function StudentGradeRow({
       <td className="px-4 py-2.5">
         <div className="flex items-center gap-2">
           {student.photoUrl ? (
-            <img src={student.photoUrl} alt="" className="w-7 h-7 rounded-full object-cover shrink-0" />
+            <img src={student.photoUrl} alt="" loading="lazy" decoding="async" className="w-7 h-7 rounded-full object-cover shrink-0" />
           ) : (
             <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold shrink-0">
               {student.firstName?.[0]}{student.lastName?.[0]}
@@ -108,8 +123,10 @@ function StudentGradeRow({
             type="number"
             min="0" max="20" step="0.5"
             value={localScore}
+            disabled={saving}
             placeholder="—"
             onChange={e => setLocalScore(e.target.value)}
+            onFocus={() => { focused.current = true; }}
             onBlur={handleScoreBlur}
             className={`w-full rounded-lg border px-2 py-1.5 text-center text-sm font-bold shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 ${scoreBg}`}
           />
@@ -123,11 +140,13 @@ function StudentGradeRow({
           type="text"
           value={localComment}
           placeholder={hasScore ? 'Appréciation…' : '—'}
-          disabled={!hasScore}
+          disabled={saving || !hasScore}
           onChange={e => setLocalComment(e.target.value)}
+          onFocus={() => { focused.current = true; }}
           onBlur={handleCommentBlur}
           className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed"
         />
+        {saveError && <p className="mt-1 text-xs text-red-600" role="alert">{saveError}</p>}
       </td>
     </tr>
   );
@@ -135,6 +154,8 @@ function StudentGradeRow({
 
 /* ── Composant principal ── */
 export function SubjectGradeEntry({ students, subjects, term, grade }: SubjectGradeEntryProps) {
+  const { currentYear } = useSchoolYear();
+  const { currentSchool } = useSchool();
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(subjects[0] ?? null);
   const [allGrades, setAllGrades]             = useState<Grade[]>([]);
   const [loading, setLoading]                 = useState(false);
@@ -143,7 +164,7 @@ export function SubjectGradeEntry({ students, subjects, term, grade }: SubjectGr
   const reload = async () => {
     setLoading(true);
     try {
-      const all = await gradesApi.getAll();
+      const all = await gradesApi.getForClass(currentYear, currentSchool, grade);
       const studentIds = new Set(students.map(s => s.id));
       setAllGrades(all.filter(g => studentIds.has(g.studentId) && g.term === term));
     } finally {
@@ -151,17 +172,18 @@ export function SubjectGradeEntry({ students, subjects, term, grade }: SubjectGr
     }
   };
 
-  useEffect(() => { reload(); }, [students, term]);
+  useEffect(() => { reload(); }, [students, term, currentYear, currentSchool, grade]);
 
   // Sélectionner la première matière quand la liste change
   useEffect(() => {
     if (!selectedSubject && subjects.length > 0) setSelectedSubject(subjects[0]);
   }, [subjects]);
 
-  const handleSave = async (studentId: string, score: number, comments?: string) => {
+  const handleSave = async (studentId: string, score: number, comments: string | undefined, version: number) => {
     if (!selectedSubject) return;
     const gradeRecord: Grade = {
       id: `${studentId}-${selectedSubject.id}-${term}`,
+      version,
       studentId,
       subjectId: selectedSubject.id,
       subjectName: selectedSubject.name,
@@ -178,9 +200,9 @@ export function SubjectGradeEntry({ students, subjects, term, grade }: SubjectGr
     await reload();
   };
 
-  const handleDelete = async (studentId: string) => {
+  const handleDelete = async (studentId: string, version: number) => {
     if (!selectedSubject) return;
-    await gradesApi.deleteByCompositeKey(studentId, selectedSubject.id, term);
+    await gradesApi.deleteByCompositeKey(studentId, selectedSubject.id, term, version);
     await reload();
   };
 

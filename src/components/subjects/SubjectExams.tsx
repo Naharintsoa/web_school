@@ -3,14 +3,20 @@ import { Upload, Download, Trash2, FileText, Loader, AlertCircle } from 'lucide-
 import type { Subject } from '../../types/teacher';
 import { useExams } from '../../hooks/useExams';
 import { useSchoolYear } from '../../contexts/SchoolYearContext';
+import { useSchool } from '../../contexts/SchoolContext';
+import { useAuthContext } from '../../contexts/AuthContext';
 
 interface SubjectExamsProps {
   subject: Subject;
   grade: string;
+  assignedGrade?: string;
 }
 
-export function SubjectExams({ subject, grade }: SubjectExamsProps) {
+export function SubjectExams({ subject, grade, assignedGrade }: SubjectExamsProps) {
   const { currentYear } = useSchoolYear();
+  const { currentSchool } = useSchool();
+  const { hasPermission } = useAuthContext();
+  const canManage = hasPermission('exams:manage');
   const [selectedTerm, setSelectedTerm] = useState<1 | 2 | 3>(1);
   const [selectedGrade, setSelectedGrade] = useState(grade);
   const [isUploading, setIsUploading] = useState(false);
@@ -20,10 +26,11 @@ export function SubjectExams({ subject, grade }: SubjectExamsProps) {
     examSubjects,
     loading,
     error,
+    migrationWarning,
     uploadExam,
     deleteExam,
     downloadExam,
-  } = useExams(subject.id);
+  } = useExams(subject.id, currentSchool, canManage);
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -32,12 +39,11 @@ export function SubjectExams({ subject, grade }: SubjectExamsProps) {
     setIsUploading(true);
     setUploadProgress(0);
 
-    try {
-      // Simuler une progression de l'upload
-      const interval = setInterval(() => {
-        setUploadProgress(prev => Math.min(prev + 10, 90));
-      }, 200);
+    const interval = setInterval(() => {
+      setUploadProgress(prev => Math.min(prev + 10, 90));
+    }, 200);
 
+    try {
       await uploadExam({
         subjectId: subject.id,
         year: currentYear,
@@ -49,7 +55,6 @@ export function SubjectExams({ subject, grade }: SubjectExamsProps) {
         uploadedBy: 'Current User'
       }, file);
 
-      clearInterval(interval);
       setUploadProgress(100);
       
       // Réinitialiser après un court délai
@@ -61,6 +66,8 @@ export function SubjectExams({ subject, grade }: SubjectExamsProps) {
       console.error('Erreur lors de l\'upload:', error);
       setIsUploading(false);
       setUploadProgress(0);
+    } finally {
+      clearInterval(interval);
     }
   };
 
@@ -97,25 +104,17 @@ export function SubjectExams({ subject, grade }: SubjectExamsProps) {
     );
   }
 
-  if (error) {
-    return (
-      <div className="p-4 bg-red-50 rounded-lg">
-        <div className="flex items-center space-x-2 text-red-600">
-          <AlertCircle className="w-5 h-5" />
-          <p>{error}</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="bg-white rounded-lg shadow-sm">
+      {error && <div className="p-4 text-red-600 flex gap-2" role="alert"><AlertCircle className="w-5 h-5" /><p>{error}</p></div>}
+      {migrationWarning && <p className="p-4 text-amber-700" role="alert">{migrationWarning}</p>}
       {/* Sélection du niveau */}
       <div className="p-4 border-b border-gray-200">
         <div className="flex space-x-4 mb-4">
           {['6EME', '5EME', '4EME', '3EME'].map((gradeOption) => (
             <button
               key={gradeOption}
+              disabled={Boolean(assignedGrade && assignedGrade !== gradeOption)}
               onClick={() => setSelectedGrade(gradeOption)}
               className={`px-4 py-2 text-sm font-medium rounded-lg ${
                 selectedGrade === gradeOption
@@ -150,7 +149,7 @@ export function SubjectExams({ subject, grade }: SubjectExamsProps) {
       <div className="p-4">
         <div className="flex justify-between items-center mb-4">
           <h3 className="text-lg font-medium text-gray-900">Sujets d'examens</h3>
-          <label className="cursor-pointer">
+          {canManage && <label className="cursor-pointer">
             <input
               type="file"
               accept=".pdf,.doc,.docx"
@@ -166,7 +165,7 @@ export function SubjectExams({ subject, grade }: SubjectExamsProps) {
                 {isUploading ? 'Upload en cours...' : 'Ajouter un sujet'}
               </span>
             </div>
-          </label>
+          </label>}
         </div>
 
         {isUploading && (
@@ -182,7 +181,7 @@ export function SubjectExams({ subject, grade }: SubjectExamsProps) {
 
         <div className="space-y-2">
           {examSubjects
-            .filter(exam => exam.term === selectedTerm && exam.grade === selectedGrade)
+            .filter(exam => exam.term === selectedTerm && exam.grade === selectedGrade && exam.year === currentYear)
             .map((exam) => (
               <div
                 key={exam.id}
@@ -197,6 +196,7 @@ export function SubjectExams({ subject, grade }: SubjectExamsProps) {
                     <p className="text-xs text-gray-500">
                       Ajouté le {new Date(exam.uploadedAt).toLocaleDateString()}
                     </p>
+                    {exam.legacy && <p className="text-xs text-amber-700">Sujet local non synchronisé</p>}
                   </div>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -207,13 +207,13 @@ export function SubjectExams({ subject, grade }: SubjectExamsProps) {
                   >
                     <Download size={18} />
                   </button>
-                  <button
+                  {canManage && <button
                     onClick={() => handleDelete(exam.id)}
                     className="p-1 text-gray-500 hover:text-red-600"
                     title="Supprimer"
                   >
                     <Trash2 size={18} />
-                  </button>
+                  </button>}
                 </div>
               </div>
             ))}

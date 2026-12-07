@@ -7,12 +7,12 @@
  */
 import express from 'express';
 import { pool } from '../db.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireAnyPermission } from '../middleware/auth.js';
 
 const router = express.Router();
 
 // ─── Liste tous les templates ─────────────────────────────────────────────────
-router.get('/', requireAuth, async (req, res) => {
+router.get('/', requireAuth, requireAnyPermission('documents:generate', 'bulletin:view', 'settings:view', 'admin:settings'), async (req, res) => {
   try {
     const { rows } = await pool.query(
       'SELECT id, name, description, updated_at FROM document_templates ORDER BY name'
@@ -25,7 +25,7 @@ router.get('/', requireAuth, async (req, res) => {
 });
 
 // ─── Récupère un template ─────────────────────────────────────────────────────
-router.get('/:id', requireAuth, async (req, res) => {
+router.get('/:id', requireAuth, requireAnyPermission('documents:generate', 'bulletin:view', 'settings:view', 'admin:settings'), async (req, res) => {
   try {
     const { rows } = await pool.query(
       'SELECT * FROM document_templates WHERE id = $1',
@@ -40,7 +40,7 @@ router.get('/:id', requireAuth, async (req, res) => {
 });
 
 // ─── Met à jour le code Twig ──────────────────────────────────────────────────
-router.put('/:id', requireAuth, async (req, res) => {
+router.put('/:id', requireAuth, requireAnyPermission('settings:edit', 'admin:settings'), async (req, res) => {
   const { code } = req.body;
   if (typeof code !== 'string' || code.trim() === '') {
     return res.status(400).json({ error: 'Le code du template est requis' });
@@ -62,7 +62,7 @@ router.put('/:id', requireAuth, async (req, res) => {
 });
 
 // ─── Réinitialise au template par défaut ──────────────────────────────────────
-router.post('/:id/reset', requireAuth, async (req, res) => {
+router.post('/:id/reset', requireAuth, requireAnyPermission('settings:edit', 'admin:settings'), async (req, res) => {
   const { defaultCode } = req.body;
   if (typeof defaultCode !== 'string' || defaultCode.trim() === '') {
     return res.status(400).json({ error: 'Le code par défaut est requis' });

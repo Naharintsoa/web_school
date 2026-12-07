@@ -7,7 +7,7 @@
  */
 import { Router } from 'express';
 import { pool } from '../db.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, canDelegatePermissions } from '../middleware/auth.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -50,6 +50,9 @@ router.post('/', async (req, res) => {
   if (!name || !label) {
     return res.status(400).json({ message: 'Nom et libellé requis.' });
   }
+  if (!canDelegatePermissions(req.user, permissions ?? [])) {
+    return res.status(403).json({ message: 'Impossible d’attribuer des permissions que vous ne possédez pas.' });
+  }
   const safeName = name.toLowerCase().replace(/\s+/g, '_');
   const id = `role-${Date.now()}`;
   try {
@@ -85,11 +88,16 @@ router.put('/:id', async (req, res) => {
       return res.status(404).json({ message: 'Rôle introuvable.' });
     }
     const role = existing[0];
+    const currentPermissions = Array.isArray(role.permissions) ? role.permissions : JSON.parse(role.permissions);
+    if (!canDelegatePermissions(req.user, currentPermissions) ||
+        !canDelegatePermissions(req.user, permissions ?? currentPermissions)) {
+      return res.status(403).json({ message: 'Impossible de modifier ce rôle ou ses permissions.' });
+    }
     const { rows } = await pool.query(
       `UPDATE roles SET label = $1, permissions = $2 WHERE id = $3 RETURNING *`,
       [
         label ?? role.label,
-        JSON.stringify(permissions ?? (Array.isArray(role.permissions) ? role.permissions : JSON.parse(role.permissions))),
+        JSON.stringify(permissions ?? currentPermissions),
         id,
       ]
     );
@@ -105,12 +113,16 @@ router.delete('/:id', async (req, res) => {
   if (!checkAdminRoles(req, res)) return;
   const { id } = req.params;
   try {
-    const { rows: existing } = await pool.query('SELECT is_system FROM roles WHERE id = $1', [id]);
+    const { rows: existing } = await pool.query('SELECT is_system, permissions FROM roles WHERE id = $1', [id]);
     if (existing.length === 0) {
       return res.status(404).json({ message: 'Rôle introuvable.' });
     }
     if (existing[0].is_system) {
       return res.status(403).json({ message: 'Les rôles système ne peuvent pas être supprimés.' });
+    }
+    const permissions = Array.isArray(existing[0].permissions) ? existing[0].permissions : JSON.parse(existing[0].permissions);
+    if (!canDelegatePermissions(req.user, permissions)) {
+      return res.status(403).json({ message: 'Impossible de supprimer ce rôle.' });
     }
     // Vérifier si des utilisateurs utilisent ce rôle
     const { rows: usersWithRole } = await pool.query(

@@ -5,12 +5,12 @@
  */
 import { Router } from 'express';
 import { pool } from '../db.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireAnyPermission } from '../middleware/auth.js';
 
 const router = Router();
 router.use(requireAuth);
 
-router.get('/', async (req, res) => {
+router.get('/', requireAnyPermission('students:view', 'grades:view', 'teachers:view'), async (req, res) => {
   const { school, grade } = req.query;
   try {
     if (school && grade) {
@@ -30,7 +30,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.put('/:school/:grade', async (req, res) => {
+router.put('/:school/:grade', requireAnyPermission('teachers:manage', 'classes:manage', 'admin:settings'), async (req, res) => {
   const { school, grade } = req.params;
   const { teacherName = '' } = req.body;
   try {

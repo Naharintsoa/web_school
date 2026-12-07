@@ -2,11 +2,10 @@
  * Page dédiée à la gestion des archives d'élèves.
  * Permet de consulter, rechercher et restaurer des élèves archivés.
  */
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Search, RotateCcw, Clock, Archive, Loader2, UserX } from 'lucide-react';
 import type { ArchivedStudent } from '../../types/archive';
 import { archiveApi } from '../../services/archiveApi';
-import { studentApi } from '../../services/api';
 
 import { useToast } from '../../contexts/ToastContext';
 import { FR } from '../../constants/translations';
@@ -36,12 +35,11 @@ export function ArchivePage() {
   const handleRestore = async (archived: ArchivedStudent) => {
     if (!window.confirm(FR.archive.confirmRestore)) return;
     try {
-      const restored = await archiveApi.restoreStudent(archived);
-      await studentApi.create(restored);
+      await archiveApi.restoreStudent(archived);
       await loadArchive();
       showToast(FR.archive.restoreSuccess, 'success');
-    } catch {
-      showToast('Erreur lors de la restauration', 'error');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Erreur lors de la restauration', 'error');
     }
   };
 

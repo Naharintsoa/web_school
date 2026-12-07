@@ -4,7 +4,7 @@
  */
 import { useState, useEffect } from 'react';
 import { Search, Plus, Edit2, Trash2, Hash, Archive, Loader2 } from 'lucide-react';
-import type { Student, Grade } from '../../types';
+import type { Student, ClassLevel } from '../../types';
 import type { ArchivedStudent } from '../../types/archive';
 import { ClassSelectionModal } from './ClassSelectionModal';
 import { StudentDetailsModal } from './StudentDetailsModal';
@@ -28,7 +28,7 @@ export function StudentList() {
   const [showClassSelection, setShowClassSelection] = useState(false);
   const [showStudentForm, setShowStudentForm] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
-  const [selectedGrade, setSelectedGrade] = useState<Grade | null>(null);
+  const [selectedGrade, setSelectedGrade] = useState<ClassLevel | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 
@@ -66,7 +66,7 @@ export function StudentList() {
 
   const handleAddStudent = () => setShowClassSelection(true);
 
-  const handleClassSelect = (grade: Grade) => {
+  const handleClassSelect = (grade: ClassLevel) => {
     setSelectedGrade(grade);
     setShowClassSelection(false);
     setShowStudentForm(true);
@@ -96,30 +96,26 @@ export function StudentList() {
     if (!window.confirm(FR.archive.confirmDelete)) return;
 
     try {
-      // 1. Archiver l'élève pour permettre une restauration future
-      await archiveApi.archiveStudent(student, 'Supprimé depuis la liste');
-      // 2. Supprimer de la liste active
-      await studentApi.delete(student.id);
+      await studentApi.delete(student.id, student.version, 'Supprimé depuis la liste');
       await loadStudents();
       await loadArchivedStudents();
       // Fermer le modal de détails si ouvert
       if (selectedStudent?.id === student.id) setSelectedStudent(null);
       showToast(FR.archive.deleteSuccess, 'success');
-    } catch {
-      showToast("Erreur lors de la suppression de l'élève", 'error');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Erreur lors de la suppression de l'élève", 'error');
     }
   };
 
   const handleRestoreStudent = async (archived: ArchivedStudent) => {
     if (!window.confirm(FR.archive.confirmRestore)) return;
     try {
-      const restored = await archiveApi.restoreStudent(archived);
-      await studentApi.create(restored);
+      await archiveApi.restoreStudent(archived);
       await loadStudents();
       await loadArchivedStudents();
       showToast(FR.archive.restoreSuccess, 'success');
-    } catch {
-      showToast("Erreur lors de la restauration", 'error');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Erreur lors de la restauration", 'error');
     }
   };
 
@@ -240,7 +236,7 @@ export function StudentList() {
                     <div className="flex items-center space-x-3">
                       {/* Avatar avec initiales */}
                       {student.photoUrl ? (
-                        <img src={student.photoUrl} alt="" className="w-8 h-8 rounded-full object-cover" />
+                        <img src={student.photoUrl} alt="" loading="lazy" decoding="async" className="w-8 h-8 rounded-full object-cover" />
                       ) : (
                         <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 text-xs font-semibold">
                           {student.firstName[0]}{student.lastName[0]}

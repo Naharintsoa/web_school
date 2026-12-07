@@ -1,78 +1,115 @@
 import type { ExamSubject, ExamFile } from '../types/exam';
+import { apiFetch } from './api/client';
 import { examStorage } from './examStorage';
 
-let examSubjects = examStorage.getExamSubjects();
-let examFiles = examStorage.getExamFiles();
+const API_BASE = import.meta.env.VITE_API_URL ?? '';
+const pendingUploads = new WeakMap<File, { signature: string; requestId: string }>();
+
+function migrationKey(school: string, exam: ExamSubject): string {
+  return JSON.stringify([school, exam.subjectId, exam.id]);
+}
+
+function localExams(subjectId: string, school: string): ExamSubject[] {
+  const migrated = examStorage.getMigrations();
+  return examStorage.getExamSubjects()
+    .filter(exam => exam.subjectId === subjectId && !migrated[migrationKey(school, exam)])
+    .map(exam => ({ ...exam, id: `local:${exam.id}`, legacy: true, school }));
+}
+
+async function upload(exam: Omit<ExamSubject, 'id'>, file: File, school: string, legacyId?: string): Promise<ExamSubject> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('subjectId', exam.subjectId);
+  form.append('school', school);
+  form.append('year', exam.year);
+  form.append('grade', exam.grade);
+  form.append('term', String(exam.term));
+  if (legacyId) {
+    form.append('legacyId', legacyId);
+    if (exam.uploadedAt) form.append('legacyUploadedAt', exam.uploadedAt);
+    if (exam.uploadedBy) form.append('legacyUploadedBy', exam.uploadedBy);
+  } else {
+    const signature = JSON.stringify([school, exam.subjectId, exam.year, exam.grade, exam.term]);
+    let pending = pendingUploads.get(file);
+    if (!pending || pending.signature !== signature) {
+      pending = { signature, requestId: crypto.randomUUID() };
+      pendingUploads.set(file, pending);
+    }
+    form.append('requestId', pending.requestId);
+  }
+  const result = await apiFetch<ExamSubject>('/exams', { method: 'POST', body: form });
+  if (!legacyId) pendingUploads.delete(file);
+  return result;
+}
 
 export const examApi = {
-  // Récupérer tous les sujets d'une matière
-  getBySubject: (subjectId: string) => 
-    Promise.resolve(examSubjects.filter(exam => exam.subjectId === subjectId)),
-
-  // Récupérer les sujets par trimestre
-  getByTerm: (subjectId: string, term: 1 | 2 | 3) =>
-    Promise.resolve(
-      examSubjects.filter(exam => 
-        exam.subjectId === subjectId && exam.term === term
-      )
-    ),
-
-  // Ajouter un nouveau sujet
-  create: async (examSubject: Omit<ExamSubject, 'id'>, file: File) => {
-    // Créer un ID unique
-    const id = Math.random().toString(36).substr(2, 9);
-
-    // Créer l'entrée du fichier
-    const examFile: ExamFile = {
-      id: Math.random().toString(36).substr(2, 9),
-      name: file.name,
-      url: URL.createObjectURL(file),
-      size: file.size,
-      type: file.type,
-      uploadedAt: new Date().toISOString(),
-    };
-
-    // Ajouter le fichier
-    examFiles = [...examFiles, examFile];
-    examStorage.saveExamFiles(examFiles);
-
-    // Créer le sujet
-    const newExam: ExamSubject = {
-      ...examSubject,
-      id,
-      fileName: file.name,
-      fileUrl: examFile.url,
-    };
-
-    examSubjects = [...examSubjects, newExam];
-    examStorage.saveExamSubjects(examSubjects);
-
-    return Promise.resolve(newExam);
+  getBySubject: async (subjectId: string, school: string): Promise<ExamSubject[]> => {
+    const params = new URLSearchParams({ subjectId, school });
+    const server = await apiFetch<ExamSubject[]>(`/exams?${params.toString()}`);
+    return [...server, ...localExams(subjectId, school)];
   },
 
-  // Supprimer un sujet
-  delete: async (examId: string) => {
-    const exam = examSubjects.find(e => e.id === examId);
-    if (exam) {
-      // Supprimer le fichier associé
-      examFiles = examFiles.filter(f => f.name !== exam.fileName);
-      examStorage.saveExamFiles(examFiles);
+  getByTerm: async (subjectId: string, term: 1 | 2 | 3, school: string): Promise<ExamSubject[]> =>
+    (await examApi.getBySubject(subjectId, school)).filter(exam => exam.term === term),
 
-      // Supprimer le sujet
-      examSubjects = examSubjects.filter(e => e.id !== examId);
-      examStorage.saveExamSubjects(examSubjects);
+  create: async (exam: Omit<ExamSubject, 'id'>, file: File, school: string): Promise<ExamSubject> =>
+    upload(exam, file, school),
+
+  update: async (exam: ExamSubject): Promise<ExamSubject> =>
+    apiFetch<ExamSubject>(`/exams/${encodeURIComponent(exam.id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(exam),
+    }),
+
+  delete: async (exam: ExamSubject): Promise<void> => {
+    if (exam.legacy) {
+      const id = exam.id.slice('local:'.length);
+      examStorage.saveExamSubjects(examStorage.getExamSubjects().filter(item => item.id !== id));
+      return;
     }
-    return Promise.resolve();
+    await apiFetch<void>(`/exams/${encodeURIComponent(exam.id)}`, {
+      method: 'DELETE',
+      headers: exam.version === undefined ? {} : { 'If-Match': String(exam.version) },
+    });
   },
 
-  // Télécharger un fichier
-  download: async (examId: string) => {
-    const exam = examSubjects.find(e => e.id === examId);
-    if (!exam) throw new Error('Fichier non trouvé');
+  download: async (exam: ExamSubject): Promise<ExamFile> => {
+    if (exam.legacy) {
+      if (!exam.fileUrl.startsWith('blob:')) throw new Error('Fichier local indisponible : récupérez une copie originale.');
+      try {
+        const response = await fetch(exam.fileUrl);
+        if (!response.ok) throw new Error('Fichier local inaccessible.');
+      } catch {
+        throw new Error('Fichier local expiré : récupérez une copie originale.');
+      }
+    }
+    return {
+      id: exam.id,
+      name: exam.fileName,
+      url: exam.legacy ? exam.fileUrl : `${API_BASE}${exam.fileUrl}`,
+      size: exam.fileSize ?? 0,
+      type: exam.fileType ?? '',
+      uploadedAt: exam.uploadedAt,
+    };
+  },
 
-    const file = examFiles.find(f => f.name === exam.fileName);
-    if (!file) throw new Error('Fichier non trouvé');
-
-    return Promise.resolve(file);
-  }
+  migrateLocal: async (subjectId: string, school: string): Promise<number> => {
+    let unavailable = 0;
+    for (const local of localExams(subjectId, school)) {
+      const id = local.id.slice('local:'.length);
+      try {
+        if (!local.fileUrl.startsWith('blob:')) throw new Error('URL locale non récupérable.');
+        const response = await fetch(local.fileUrl);
+        if (!response.ok) throw new Error('Fichier local inaccessible.');
+        const blob = await response.blob();
+        const file = new File([blob], local.fileName, { type: blob.type });
+        const saved = await upload(local, file, school, id);
+        examStorage.recordMigration(migrationKey(school, { ...local, id }), saved.id);
+      } catch (error) {
+        unavailable += 1;
+        console.error('Migration du sujet local impossible:', error);
+      }
+    }
+    return unavailable;
+  },
 };

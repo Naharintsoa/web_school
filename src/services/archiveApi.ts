@@ -15,7 +15,6 @@ export const archiveApi = {
   },
 
   restoreStudent: async (archivedStudent: ArchivedStudent): Promise<Student> => {
-    await apiFetch<void>(`/archive/${archivedStudent.student.id}`, { method: 'DELETE' });
-    return archivedStudent.student;
+    return apiFetch<Student>(`/archive/${archivedStudent.student.id}/restore`, { method: 'POST' });
   },
 };

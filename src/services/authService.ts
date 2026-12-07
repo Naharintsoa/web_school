@@ -132,6 +132,7 @@ export async function deleteRole(id: string): Promise<void> {
 export function hasPermission(session: AuthSession | null, permission: Permission): boolean {
   if (!session) return false;
   if (session.isSuperAdmin) return true;
+  if (session.roleId === 'parent' && (permission === 'students:view' || permission === 'grades:view')) return false;
   return session.permissions.includes(permission);
 }
 

@@ -1,0 +1,1 @@
+ALTER TABLE archive ADD COLUMN IF NOT EXISTS grade_rows JSONB NOT NULL DEFAULT '[]'::jsonb;

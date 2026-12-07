@@ -35,12 +35,8 @@ import { NavigationContext, useNavigationProvider } from './contexts/NavigationC
 
 function App() {
   const { user, loading, login, logout } = useAuth();
+  const { hasPermission } = useAuthContext();
   const location = useLocation();
-
-  // Route publique — accessible sans connexion (professeurs via QR code)
-  if (location.pathname.startsWith('/conseil/')) {
-    return <CouncilTeacherJoin />;
-  }
 
   if (loading) {
     return (
@@ -55,6 +51,10 @@ function App() {
 
   if (!user) {
     return <LoginForm onLogin={login} />;
+  }
+
+  if (location.pathname.startsWith('/conseil/')) {
+    return hasPermission('grades:view') ? <CouncilTeacherJoin /> : <AccessDenied />;
   }
 
   return <AppRoutes user={user} onLogout={logout} />;

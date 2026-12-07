@@ -1,5 +1,6 @@
 export interface Grade {
   id: string;
+  version?: number;
   studentId: string;
   subjectId: string;
   subjectName: string;

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import jwt from 'jsonwebtoken';
 
 process.env.NODE_ENV = 'production';
 const { app } = await import('../app.js');
@@ -8,6 +9,8 @@ const { pool } = await import('../db.js');
 
 test('health et routage de production', async t => {
   const originalQuery = pool.query;
+  const originalSecret = process.env.JWT_SECRET;
+  process.env.JWT_SECRET = 'test-secret-photos';
   const server = await new Promise(resolve => {
     const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
   });
@@ -37,8 +40,21 @@ test('health et routage de production', async t => {
       assert.deepEqual(await response.json(), { message: 'Route API introuvable.' });
     });
 
-    await t.test('un fichier photo absent renvoie 404', async () => {
+    await t.test('les photos exigent une session', async () => {
       const response = await fetch(`${base}/uploads/missing-test-photo.png`);
+      assert.equal(response.status, 401);
+    });
+
+    await t.test('un fichier photo absent renvoie 404 pour un utilisateur autorisé', async () => {
+      pool.query = async () => ({ rows: [{
+        id: 'user', username: 'test', full_name: 'Test', role_id: 'professeur',
+        role_label: 'Professeur', is_active: true, is_super_admin: false,
+        permissions: ['students:view'],
+      }] });
+      const token = jwt.sign({ userId: 'user' }, process.env.JWT_SECRET);
+      const response = await fetch(`${base}/uploads/missing-test-photo.png`, {
+        headers: { Cookie: `token=${token}` },
+      });
       assert.equal(response.status, 404);
     });
 
@@ -52,6 +68,8 @@ test('health et routage de production', async t => {
     pool.query = originalQuery;
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     await pool.end();
+    if (originalSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = originalSecret;
   }
 });
 

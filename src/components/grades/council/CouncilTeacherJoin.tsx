@@ -1,6 +1,6 @@
 /**
  * CouncilTeacherJoin — diaporama en lecture seule pour les participants.
- * Accessible via /conseil/:sessionId sans authentification.
+ * Accessible via /conseil/:sessionId après authentification.
  * Affiche le CouncilDiapo synchronisé en temps réel avec l'admin.
  */
 import { useEffect, useState } from 'react';
@@ -37,11 +37,13 @@ export function CouncilTeacherJoin() {
     });
 
     socket.on('council-error', (msg: string) => setError(msg));
+    socket.on('connect_error', (err: Error) => setError(err.message));
 
     return () => {
       socket.off('connect', join);
       socket.off('council-state');
       socket.off('council-error');
+      socket.off('connect_error');
       disconnectSocket();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps

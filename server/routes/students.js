@@ -4,14 +4,15 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { pool } from '../db.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireAnyPermission, denyUnlinkedParent } from '../middleware/auth.js';
 
 const router = Router();
-router.use(requireAuth);
+router.use(requireAuth, denyUnlinkedParent);
 
-function rowToStudent(row) {
+export function rowToStudent(row) {
   return {
     id: row.id,
+    version: row.version,
     studentNumber: row.student_number,
     matricule: row.matricule,
     firstName: row.first_name,
@@ -74,7 +75,7 @@ function newFamilyId() {
   return 'family-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
 }
 
-router.get('/', async (req, res) => {
+router.get('/', requireAnyPermission('students:view'), async (req, res) => {
   try {
     const { year, school } = req.query;
     const conditions = [];
@@ -101,7 +102,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.get('/family/:familyId', async (req, res) => {
+router.get('/family/:familyId', requireAnyPermission('students:view'), async (req, res) => {
   try {
     const { rows } = await pool.query(
       'SELECT * FROM students WHERE family_id = $1 ORDER BY last_name, first_name',
@@ -114,7 +115,7 @@ router.get('/family/:familyId', async (req, res) => {
   }
 });
 
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireAnyPermission('students:view'), async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT * FROM students WHERE id = $1', [req.params.id]);
     if (rows.length === 0) return res.status(404).json({ message: 'Élève introuvable.' });
@@ -125,7 +126,7 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', requireAnyPermission('students:create'), async (req, res) => {
   const s = req.body;
   const id = 'student-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
   try {
@@ -142,9 +143,12 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireAnyPermission('students:edit'), async (req, res) => {
   const { id } = req.params;
   const s = req.body;
+  if (!Number.isSafeInteger(s.version) || s.version < 1) {
+    return res.status(428).json({ message: 'Version de la fiche requise. Rechargez la fiche avant de modifier.' });
+  }
   try {
     let familyId = await resolveFamily(s.parentInfo, id);
     if (!familyId) {
@@ -152,10 +156,10 @@ router.put('/:id', async (req, res) => {
       familyId = cur[0]?.family_id ?? newFamilyId();
     }
     const { rows } = await pool.query(
-      'UPDATE students SET student_number=$1,matricule=$2,first_name=$3,last_name=$4,common_name=$5,date_of_birth=$6,gender=$7,nationality=$8,birth_city=$9,birth_country=$10,grade=$11,cycle=$12,photo_url=$13,iss_number=$14,exit_date=$15,status=$16,family_id=$17,parent_info=$18,enrollment_date=$19,school_year=$20,school=$21 WHERE id=$22 RETURNING *',
-      [s.studentNumber??null, s.matricule??null, s.firstName, s.lastName, s.commonName??null, s.dateOfBirth??null, s.gender??null, s.nationality??null, s.birthCity??null, s.birthCountry??null, s.grade??null, s.cycle??null, s.photoUrl??null, s.issNumber??null, s.exitDate??null, s.status??'actif', familyId, JSON.stringify(s.parentInfo??{}), s.enrollmentDate??null, s.schoolYear??null, s.school??'sully', id]
+      'UPDATE students SET student_number=$1,matricule=$2,first_name=$3,last_name=$4,common_name=$5,date_of_birth=$6,gender=$7,nationality=$8,birth_city=$9,birth_country=$10,grade=$11,cycle=$12,photo_url=$13,iss_number=$14,exit_date=$15,status=$16,family_id=$17,parent_info=$18,enrollment_date=$19,school_year=$20,school=$21 WHERE id=$22 AND version=$23 RETURNING *',
+      [s.studentNumber??null, s.matricule??null, s.firstName, s.lastName, s.commonName??null, s.dateOfBirth??null, s.gender??null, s.nationality??null, s.birthCity??null, s.birthCountry??null, s.grade??null, s.cycle??null, s.photoUrl??null, s.issNumber??null, s.exitDate??null, s.status??'actif', familyId, JSON.stringify(s.parentInfo??{}), s.enrollmentDate??null, s.schoolYear??null, s.school??'sully', id, s.version]
     );
-    if (rows.length === 0) return res.status(404).json({ message: 'Élève introuvable.' });
+    if (rows.length === 0) return res.status(409).json({ message: 'La fiche a été modifiée ou supprimée. Rechargez-la avant de réessayer.' });
     return res.json(rowToStudent(rows[0]));
   } catch (err) {
     console.error('Erreur mise à jour élève:', err);
@@ -163,15 +167,19 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-router.patch('/:id/family', async (req, res) => {
+router.patch('/:id/family', requireAnyPermission('students:edit'), async (req, res) => {
   const { id } = req.params;
+  const { version } = req.body;
+  if (!Number.isSafeInteger(version) || version < 1) {
+    return res.status(428).json({ message: 'Version de la fiche requise. Rechargez la fiche avant de modifier.' });
+  }
   const resolvedId = req.body.familyId ?? newFamilyId();
   try {
     const { rows } = await pool.query(
-      'UPDATE students SET family_id = $1 WHERE id = $2 RETURNING *',
-      [resolvedId, id]
+      'UPDATE students SET family_id = $1 WHERE id = $2 AND version = $3 RETURNING *',
+      [resolvedId, id, version]
     );
-    if (rows.length === 0) return res.status(404).json({ message: 'Élève introuvable.' });
+    if (rows.length === 0) return res.status(409).json({ message: 'La fiche a été modifiée ou supprimée. Rechargez-la avant de réessayer.' });
     return res.json(rowToStudent(rows[0]));
   } catch (err) {
     console.error('Erreur mise à jour famille:', err);
@@ -179,15 +187,40 @@ router.patch('/:id/family', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAnyPermission('students:delete'), requireAnyPermission('archive:manage'), async (req, res) => {
   const { id } = req.params;
+  const rawVersion = req.get('If-Match');
+  if (!rawVersion || !/^[1-9]\d*$/.test(rawVersion) || !Number.isSafeInteger(Number(rawVersion))) {
+    return res.status(428).json({ message: 'Version de la fiche requise. Rechargez la fiche avant de supprimer.' });
+  }
+  let client;
   try {
-    const { rowCount } = await pool.query('DELETE FROM students WHERE id = $1', [id]);
-    if (rowCount === 0) return res.status(404).json({ message: 'Élève introuvable.' });
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const { rows } = await client.query('SELECT * FROM students WHERE id = $1 FOR UPDATE', [id]);
+    if (rows.length === 0 || rows[0].version !== Number(rawVersion)) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ message: 'La fiche a été modifiée ou supprimée. Rechargez-la avant de réessayer.' });
+    }
+    const grades = await client.query('SELECT * FROM grades WHERE student_id = $1 FOR UPDATE', [id]);
+    const archived = await client.query(
+      `INSERT INTO archive (student_id, student, archived_at, reason, grade_rows)
+       VALUES ($1, $2, NOW(), $3, $4) ON CONFLICT (student_id) DO NOTHING RETURNING student_id`,
+      [id, JSON.stringify(rowToStudent(rows[0])), req.body?.reason ?? null, JSON.stringify(grades.rows)]
+    );
+    if (archived.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ message: 'Une archive existe déjà pour cet élève. Vérifiez-la avant de supprimer.' });
+    }
+    await client.query('DELETE FROM students WHERE id = $1', [id]);
+    await client.query('COMMIT');
     return res.status(204).end();
   } catch (err) {
+    if (client) await client.query('ROLLBACK');
     console.error('Erreur suppression élève:', err);
     return res.status(500).json({ message: 'Erreur serveur.' });
+  } finally {
+    if (client) client.release();
   }
 });
 
@@ -253,7 +286,7 @@ const GRADE_CYCLE = {
   '5EME': 'CYCLE4', '4EME': 'CYCLE4', '3EME': 'CYCLE4',
 };
 
-router.post('/promote', async (req, res) => {
+router.post('/promote', requireAnyPermission('students:create'), async (req, res) => {
   const { fromYear, toYear, decisions } = req.body;
   if (!fromYear || !toYear || !Array.isArray(decisions)) {
     return res.status(400).json({ message: 'fromYear, toYear et decisions sont requis.' });
