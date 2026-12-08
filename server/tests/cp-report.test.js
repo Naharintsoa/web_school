@@ -25,7 +25,7 @@ test('attribue les notes aux seules matières actives et au bon élève et trime
   assert.deepEqual(getCpReportRows(subjects, grades, 'c'), []);
 });
 
-test('le relevé CP affiche les notes séparément et échappe les données', () => {
+test('le relevé CP reprend la grille du modèle et conserve les notes enregistrées séparément', () => {
   const template = Twig.twig({ data: getDefaultTemplate('releve-cp-notes').code, autoescape: true, rethrow: true });
   const render = (id, name) => template.render({
     student: { firstName: name, lastName: 'Test', grade: 'CP', matricule: id },
@@ -35,11 +35,14 @@ test('le relevé CP affiche les notes séparément et échappe les données', ()
   });
   const first = render('a', 'Alice <Test>');
   assert.match(first, /Alice &lt;Test&gt;/);
-  assert.match(first, /École &lt;Sully&gt;/);
   assert.match(first, /0\.00/);
   assert.match(first, /14\.50/);
   assert.doesNotMatch(first, /19\.00/);
-  assert.match(first, /Sous-domaines laissés vierges/);
+  assert.match(first, /COLLEGE PRIVE SULLY/);
+  assert.match(first, /Questionner le monde/);
+  assert.match(first, /Moyenne générale de l'élève/);
+  assert.match(first, /Code d'appréciation/);
+  assert.match(first, /Notes enregistrées par matière/);
   assert.match(render('b', 'Paul'), /19\.00/);
-  assert.match(render('c', 'Zoé'), /Aucune note enregistrée/);
+  assert.doesNotMatch(render('c', 'Zoé'), /Notes enregistrées par matière/);
 });

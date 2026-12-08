@@ -478,70 +478,120 @@ const RELEVE_CP_NOTES_DEFAULT = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <style>
-  .cp-report { color:#23395d; font-family:Arial,sans-serif; font-size:7pt; }
-  .cp-heading { display:flex; align-items:center; gap:4mm; border-bottom:1px solid #aebccd; padding-bottom:2mm; }
-  .cp-heading img { width:16mm; height:16mm; object-fit:contain; }
-  .cp-school { font-size:13pt; font-weight:bold; }
-  .cp-title { margin:2mm 0; font-size:14pt; }
-  .cp-identity { display:flex; flex-wrap:wrap; gap:1mm 5mm; margin-bottom:2mm; }
-  .cp-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:6.5pt; }
-  .cp-table th, .cp-table td { border:1px solid #aebccd; padding:0.35mm 1mm; line-height:1.05; }
-  .cp-table thead th { background:#dce8f3; }
-  .cp-table th:first-child { width:55%; text-align:left; }
-  .cp-table td { text-align:center; }
-  .cp-table .cp-group { background:#edf3f8; text-align:left; }
-  .cp-table tbody th[scope="row"] { text-align:left; font-weight:normal; }
-  .cp-subtitle { margin:2mm 0 1mm; font-size:8pt; }
-  .cp-note { margin:1mm 0; font-size:6.5pt; }
+  .cp-report { box-sizing:border-box; min-height:283mm; color:#292d32; font-family:Arial,sans-serif; font-size:8pt; }
+  .cp-heading { position:relative; box-sizing:border-box; height:34mm; padding:1mm 2mm; background:#dedede; text-align:center; }
+  .cp-heading img { position:absolute; top:2mm; left:4mm; width:28mm; height:28mm; object-fit:contain; }
+  .cp-motto { margin:0 0 1mm; font-size:11pt; font-style:italic; font-weight:bold; }
+  .cp-school { color:#4c79b5; font-size:21pt; font-weight:bold; letter-spacing:1px; }
+  .cp-subtitle { margin:1mm 0; font-size:11pt; font-style:italic; font-weight:bold; }
+  .cp-contact { margin:0; font-size:9pt; font-style:italic; }
+  .cp-contact a { color:#273c9b; }
+  .cp-title { margin:1.5mm 0; text-align:center; font-size:16pt; }
+  .cp-identity { width:52%; margin:0 auto 3mm; font-size:10pt; line-height:1.45; }
+  .cp-identity div { min-height:4.5mm; }
+  .cp-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:7pt; }
+  .cp-table th, .cp-table td { border:1px solid #111; padding:0.55mm 1mm; line-height:1.08; }
+  .cp-table thead th { text-align:center; font-weight:normal; }
+  .cp-table .cp-domain { text-align:center; font-weight:bold; }
+  .cp-table .cp-subdomain { text-align:left; font-style:italic; }
+  .cp-table .cp-item { text-align:left; font-style:italic; }
+  .cp-table .cp-average { text-align:right; font-style:italic; font-weight:bold; }
+  .cp-table .cp-activity { text-align:right; font-weight:bold; }
+  .cp-table .cp-code-label { text-align:center; }
+  .cp-saved-grades { margin-top:2mm; }
+  .cp-saved-title { margin:0 0 1mm; font-size:8pt; }
+  .cp-saved-grades th:first-child { width:55%; text-align:left; }
+  .cp-saved-grades td { text-align:center; }
+  .cp-appreciation { margin:1mm 0 0; font-size:8pt; }
+  @media print { .cp-report { min-height:0; height:283mm; } }
 </style>
 </head>
 <body>
 <article class="cp-report">
   <header class="cp-heading">
     <img src="{{ school.logoUrl }}" alt="Logo de l'établissement">
-    <div><div class="cp-school">{{ school.name }}</div><div>Année scolaire {{ schoolYear }} · Classe {{ student.grade }}</div></div>
+    <div class="cp-motto">L'issue vers la réussite</div>
+    <div class="cp-school">COLLEGE PRIVE SULLY</div>
+    <div class="cp-subtitle">Savoir être-Savoir - Savoir faire</div>
+    <p class="cp-contact">Lot IV A 16 bis Ambodivonkely - Téléphone : 020 85 234 94 - <a href="mailto:sully.amb@moov.mg">sully.amb@moov.mg</a></p>
   </header>
-  <h1 class="cp-title">Relevé de notes CP</h1>
+  <h1 class="cp-title">Relevé de notes</h1>
   <div class="cp-identity">
-    <span>Nom : <strong>{{ student.lastName }}</strong></span>
-    <span>Prénom(s) : <strong>{{ student.firstName }}</strong></span>
-    <span>Matricule : <strong>{{ student.matricule }}</strong></span>
+    <div>Classe: <strong>{{ student.grade }}</strong></div>
+    <div>Cycle II:</div>
+    <div>Année scolaire: <strong>{{ schoolYear }}</strong></div>
+    <div>Nom: <strong>{{ student.lastName }}</strong></div>
+    <div>Prénom(s): <strong>{{ student.firstName }}</strong></div>
   </div>
-  {% set groups = [
-    { name: 'Français', items: ['Expression orale', 'Lecture et compréhension', 'Littérature', 'Écriture', 'Vocabulaire', 'Orthographe', 'Grammaire'], averages: true },
-    { name: 'Mathématiques', items: ['Nombres et calcul', 'Organisation des données', 'Grandeurs et mesures', 'Géométrie'], averages: true },
-    { name: 'Découverte du monde', items: ['Espace', 'Temps', 'Le vivant', 'Matière et objets'], averages: true },
-    { name: 'Autres enseignements', items: ['Éducation physique', 'Arts', 'Éducation morale et civique'], averages: false },
-    { name: 'Malagasy', items: ['Compréhension et expression orale', 'Lecture et écriture'], averages: false },
-    { name: 'Anglais', items: ['Compréhension et expression orale', 'Lecture et écriture'], averages: false }
-  ] %}
   <table class="cp-table">
-    <thead><tr><th>Domaines et compétences</th><th>Trimestre 1</th><th>Trimestre 2</th><th>Trimestre 3</th></tr></thead>
+    <colgroup>
+      <col style="width:26%"><col style="width:15%"><col style="width:19%">
+      <col style="width:8%"><col style="width:5.33%">
+      <col style="width:8%"><col style="width:5.33%">
+      <col style="width:8%"><col style="width:5.34%">
+    </colgroup>
+    <thead>
+      <tr>
+        <th colspan="3" rowspan="2">Domaines d'enseignement</th>
+        <th colspan="2"><em>1er trimestre</em></th>
+        <th colspan="2"><em>2ème trimestre</em></th>
+        <th colspan="2"><em>3ème trimestre</em></th>
+      </tr>
+      <tr><th>Note</th><th></th><th>Note</th><th></th><th>Note</th><th></th></tr>
+    </thead>
     <tbody>
-      {% for group in groups %}
-      <tr><th class="cp-group" colspan="4">{{ group.name }}</th></tr>
-      {% for item in group.items %}
-      <tr><th scope="row">{{ item }}</th><td></td><td></td><td></td></tr>
-      {% endfor %}
-      {% if group.averages %}
-      <tr><th scope="row">Moyenne de l'élève</th><td></td><td></td><td></td></tr>
-      <tr><th scope="row">Moyenne de la classe</th><td></td><td></td><td></td></tr>
-      {% endif %}
-      {% endfor %}
+      <tr><th class="cp-domain" rowspan="9">Français</th><td colspan="2" class="cp-item">Langage oral</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-item">Lecture et comprehension de l'écrit</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-item">Littérature</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><th class="cp-subdomain" rowspan="4">Etude de la langue</th><td class="cp-item">Ecriture</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="cp-item">Vocabulaire / Lexique</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="cp-item">Orthographe</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="cp-item">Grammaire</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-average">Moyenne de l'élève</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-average">Moyenne de la classe</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+
+      <tr><th class="cp-domain" rowspan="6">Mathématiques</th><td colspan="2" class="cp-item">Nombres et calculs</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-item">O.G.D</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-item">Grandeurs et Mesures</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-item">Espace et Géométrie</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-average">Moyenne de l'élève</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-average">Moyenne de la classe</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+
+      <tr><th class="cp-domain" rowspan="6">Questionner le monde</th><td colspan="2" class="cp-item">Espace</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-item">Temps</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-item">Vivant</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-item">Matières et Objets</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-average">Moyenne de l'élève</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-average">Moyenne de la classe</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+
+      <tr><td colspan="3"></td><td></td><td class="cp-code-label">Code</td><td></td><td class="cp-code-label">Code</td><td></td><td class="cp-code-label">Code</td></tr>
+      <tr><td colspan="3" class="cp-activity">Education Physique</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="3" class="cp-activity">Enseignement Artistique</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="3" class="cp-activity">Enseignement Moral et Civique</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+
+      <tr><th class="cp-domain" rowspan="4">Langues vivantes</th><th class="cp-subdomain" rowspan="2">Malagasy</th><td class="cp-item">Ecouter et parler</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="cp-item">Lire et ecrire</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><th class="cp-subdomain" rowspan="2">Anglais</th><td class="cp-item">Ecouter et parler</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="cp-item">Lire et ecrire</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+
+      <tr><td colspan="3" class="cp-average">Moyenne générale de l'élève</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="3" class="cp-average">Moyenne générale de la classe</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
     </tbody>
   </table>
-  <p class="cp-note">Sous-domaines laissés vierges : aucune correspondance n'a été définie.</p>
-  <h2 class="cp-subtitle">Notes des matières enregistrées</h2>
-  <table class="cp-table">
-    <thead><tr><th>Matière</th><th>Trimestre 1</th><th>Trimestre 2</th><th>Trimestre 3</th></tr></thead>
+  <p class="cp-appreciation"><u>Code d'appréciation</u> <strong>A</strong> = Très bien <strong>B</strong> = Bien <strong>C</strong> = Assez bien</p>
+  {% if cpGrades|length > 0 %}
+  <section class="cp-saved-grades">
+    <h2 class="cp-saved-title">Notes enregistrées par matière</h2>
+    <table class="cp-table">
+      <thead><tr><th colspan="3">Matière</th><th colspan="2">1er trimestre</th><th colspan="2">2ème trimestre</th><th colspan="2">3ème trimestre</th></tr></thead>
     <tbody>
       {% for row in cpGrades %}
-      <tr><th scope="row">{{ row.name }}</th>{% for score in row.scores %}<td>{{ score }}</td>{% endfor %}</tr>
-      {% else %}
-      <tr><td colspan="4">Aucune note enregistrée pour cet élève.</td></tr>
+      <tr><th colspan="3" scope="row">{{ row.name }}</th>{% for score in row.scores %}<td colspan="2">{{ score }}</td>{% endfor %}</tr>
       {% endfor %}
     </tbody>
-  </table>
+    </table>
+  </section>
+  {% endif %}
 </article>
 </body>
 </html>`;
@@ -576,9 +626,9 @@ const CERTIFICAT_REBOISEMENT_DEFAULT = `<!DOCTYPE html>
   .tree-watermark {
     position: absolute;
     width: 58%;
-    height: 72%;
+    height: 64%;
     left: 21%;
-    top: 16%;
+    top: 12%;
     opacity: .48;
   }
   .certificate-content {
