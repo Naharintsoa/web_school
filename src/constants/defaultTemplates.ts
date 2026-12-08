@@ -23,66 +23,88 @@ const BADGE_DEFAULT = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <style>
-  body { font-family: Arial, sans-serif; font-size: 12px; margin: 0; padding: 8px; }
+  body { font-family: Arial, sans-serif; font-size: 12px; margin: 0; padding: 0; color: #1e293b; }
   .badge-item {
-    height: 6.8cm;
-    padding: 8px;
-    border: 2px double #000;
-    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 25mm;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 1.5mm 3mm;
+    height: 65mm;
     width: 100%;
+    padding: 3mm;
+    border: 1px solid #1e3a8a;
+    border-radius: 2mm;
+    box-sizing: border-box;
   }
-  .badge-row {
+  .badge-header { grid-column: 1 / -1; text-align: center; line-height: 1.15; }
+  .badge-school-name { font-size: 10pt; font-weight: bold; }
+  .badge-school-year { font-size: 9pt; }
+  .badge-info {
+    grid-column: 1;
+    grid-row: 2;
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 10px;
+    flex-direction: column;
+    gap: 1mm;
+    min-width: 0;
   }
-  .badge-info { flex: 1; margin-right: 10px; }
   .badge-logo {
-    width: 80px; height: 80px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #1a5fa8, #2097bf);
-    border: 2px solid #c8d8ea;
-    display: flex; align-items: center; justify-content: center;
-    margin-bottom: 6px;
+    width: 17mm;
+    height: 17mm;
+    object-fit: contain;
+    align-self: flex-start;
   }
-  .badge-logo-text { color: #fff; font-size: 32px; font-weight: bold; font-family: serif; }
+  .badge-fields {
+    display: flex;
+    flex-direction: column;
+    gap: .8mm;
+    min-width: 0;
+    font-size: 8.5pt;
+    line-height: 1.1;
+  }
+  .badge-field { margin: 0; overflow-wrap: anywhere; }
   .badge-photo {
-    width: 100px; min-height: 85px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
+    grid-column: 2;
+    grid-row: 2;
+    width: 25mm;
+    height: 34mm;
+    border: 1px solid #cbd5e1;
+    border-radius: 1mm;
     overflow: hidden;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 10px; color: #555;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #555;
     text-align: center;
   }
   .badge-photo img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
-  .blue { color: #007BFF; font-weight: bold; }
-  @media print { .badge-item { page-break-inside: avoid; } }
+  .badge-initials { padding: 2mm; font-weight: bold; }
+  .blue { color: #1d4ed8; font-weight: bold; }
+  @media print { .badge-item { break-inside: avoid; } }
 </style>
 </head>
 <body>
 <div class="badge-item">
-  <div class="badge-row">
-    <div class="badge-info">
-      <div class="badge-logo">
-        <span class="badge-logo-text">C</span>
-      </div>
-      COLLÈGE PRIVÉ SULLY<br>
-      {{ schoolYear }}<br><br>
-      Matricule : <span class="blue">{{ student.matricule }}</span><br>
-      Prénoms : <span class="blue">{{ student.firstName }}</span><br>
-      Classe : <span class="blue">{{ student.grade }}</span>
+  <header class="badge-header">
+    <div class="badge-school-name">COLLEGE PRIVE SULLY</div>
+    <div class="badge-school-year">Année scolaire {{ schoolYear }}</div>
+  </header>
+  <div class="badge-info">
+    <img class="badge-logo" src="{{ school.logoUrl }}" alt="Logo de l'école">
+    <div class="badge-fields">
+      <p class="badge-field"><strong>Matricule :</strong> <span class="blue">{{ student.matricule }}</span></p>
+      <p class="badge-field"><strong>Nom :</strong> <span class="blue">{{ student.lastName }}</span></p>
+      <p class="badge-field"><strong>Prénoms :</strong> <span class="blue">{{ student.firstName }}</span></p>
+      <p class="badge-field"><strong>Classe :</strong> <span class="blue">{{ student.grade }}</span></p>
     </div>
-    <div class="badge-photo">
-      {% if student.photoUrl %}
-        <img src="{{ student.photoUrl }}" alt="photo">
-      {% else %}
-        <span style="padding: 8px;">
-          {{ student.firstName|slice(0, 1)|upper }}{{ student.lastName|slice(0, 1)|upper }}
-        </span>
-      {% endif %}
-    </div>
+  </div>
+  <div class="badge-photo">
+    {% if student.photoUrl %}
+      <img src="{{ student.photoUrl }}" alt="Photo de l'élève">
+    {% else %}
+      <span class="badge-initials">
+        {{ student.firstName|slice(0, 1)|upper }}{{ student.lastName|slice(0, 1)|upper }}
+      </span>
+    {% endif %}
   </div>
 </div>
 </body>
@@ -490,7 +512,9 @@ const RELEVE_CP_NOTES_DEFAULT = `<!DOCTYPE html>
   .cp-identity { width:52%; margin:0 auto 3mm; font-size:10pt; line-height:1.45; }
   .cp-identity div { min-height:4.5mm; }
   .cp-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:7pt; }
+  .cp-report > .cp-table { font-size:12px; }
   .cp-table th, .cp-table td { border:1px solid #111; padding:0.55mm 1mm; line-height:1.08; }
+  .cp-report > .cp-table th, .cp-report > .cp-table td { padding:0.4mm 1mm; }
   .cp-table thead th { text-align:center; font-weight:normal; }
   .cp-table .cp-domain { text-align:center; font-weight:bold; }
   .cp-table .cp-subdomain { text-align:left; font-style:italic; }
@@ -498,10 +522,6 @@ const RELEVE_CP_NOTES_DEFAULT = `<!DOCTYPE html>
   .cp-table .cp-average { text-align:right; font-style:italic; font-weight:bold; }
   .cp-table .cp-activity { text-align:right; font-weight:bold; }
   .cp-table .cp-code-label { text-align:center; }
-  .cp-saved-grades { margin-top:2mm; }
-  .cp-saved-title { margin:0 0 1mm; font-size:8pt; }
-  .cp-saved-grades th:first-child { width:55%; text-align:left; }
-  .cp-saved-grades td { text-align:center; }
   .cp-appreciation { margin:1mm 0 0; font-size:8pt; }
   @media print { .cp-report { min-height:0; height:283mm; } }
 </style>
@@ -579,19 +599,6 @@ const RELEVE_CP_NOTES_DEFAULT = `<!DOCTYPE html>
     </tbody>
   </table>
   <p class="cp-appreciation"><u>Code d'appréciation</u> <strong>A</strong> = Très bien <strong>B</strong> = Bien <strong>C</strong> = Assez bien</p>
-  {% if cpGrades|length > 0 %}
-  <section class="cp-saved-grades">
-    <h2 class="cp-saved-title">Notes enregistrées par matière</h2>
-    <table class="cp-table">
-      <thead><tr><th colspan="3">Matière</th><th colspan="2">1er trimestre</th><th colspan="2">2ème trimestre</th><th colspan="2">3ème trimestre</th></tr></thead>
-    <tbody>
-      {% for row in cpGrades %}
-      <tr><th colspan="3" scope="row">{{ row.name }}</th>{% for score in row.scores %}<td colspan="2">{{ score }}</td>{% endfor %}</tr>
-      {% endfor %}
-    </tbody>
-    </table>
-  </section>
-  {% endif %}
 </article>
 </body>
 </html>`;
@@ -744,7 +751,7 @@ export const DEFAULT_TEMPLATES: DocumentTemplate[] = [
   {
     id: 'releve-cp-notes',
     name: 'Relevé de notes CP',
-    description: 'Relevé individuel CP avec notes enregistrées',
+    description: 'Grille trimestrielle vierge pour le relevé CP',
     code: RELEVE_CP_NOTES_DEFAULT,
   },
   {

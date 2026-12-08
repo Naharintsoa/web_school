@@ -23,6 +23,37 @@ test('propose les impressions vérifiées pour chaque classe et année Sully', (
   }
 });
 
+test('le badge affiche le logo, les informations de l’élève et l’année scolaire', () => {
+  const template = Twig.twig({
+    data: getDefaultTemplate('badge').code,
+    autoescape: true,
+    rethrow: true,
+  });
+  const html = template.render({
+    student: {
+      firstName: 'Alice <Test>',
+      lastName: 'RAKOTO',
+      matricule: 'CP-001',
+      grade: 'CP',
+      photoUrl: '/photos/alice.png',
+    },
+    school: { name: 'Collège Sully', logoUrl: '/assets/logo-sully.png' },
+    schoolYear: '2026-2027',
+  });
+
+  assert.match(html, /class="badge-logo" src="\/assets\/logo-sully\.png"/);
+  assert.match(html, /COLLEGE PRIVE SULLY/);
+  assert.match(html, /Année scolaire 2026-2027/);
+  assert.match(html, /Matricule :<\/strong> <span class="blue">CP-001/);
+  assert.match(html, /Nom :<\/strong> <span class="blue">RAKOTO/);
+  assert.match(html, /Prénoms :<\/strong> <span class="blue">Alice &lt;Test&gt;/);
+  assert.match(html, /Classe :<\/strong> <span class="blue">CP/);
+  assert.match(html, /class="badge-photo">[\s\S]*src="\/photos\/alice\.png"/);
+  assert.ok(html.indexOf('<header class="badge-header">') < html.indexOf('<img class="badge-logo"'));
+  assert.ok(html.indexOf('<img class="badge-logo"') < html.indexOf('<div class="badge-fields">'));
+  assert.ok(html.indexOf('<div class="badge-fields">') < html.indexOf('<div class="badge-photo">'));
+});
+
 test('le template de reboisement personnalise chaque certificat et échappe les noms', () => {
   const template = Twig.twig({
     data: getDefaultTemplate('certificat-reboisement').code,

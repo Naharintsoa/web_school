@@ -9,17 +9,15 @@ interface BadgePreviewProps {
 
 /**
  * Prévisualisation badges A4 portrait.
- * 2 badges par ligne, 4 badges par page.
- * Page-break après chaque groupe de 4.
- * Cellule vide si nombre impair sur la dernière ligne.
+ * 2 badges par ligne, 8 badges par page.
  */
 export function BadgePreview({ students, onClose }: BadgePreviewProps) {
   const handlePrint = () => window.print();
 
-  // Grouper par pages de 4
+  // Grouper par pages de 8
   const pages: Student[][] = [];
-  for (let i = 0; i < students.length; i += 4) {
-    pages.push(students.slice(i, i + 4));
+  for (let i = 0; i < students.length; i += 8) {
+    pages.push(students.slice(i, i + 8));
   }
 
   return (
@@ -62,7 +60,7 @@ export function BadgePreview({ students, onClose }: BadgePreviewProps) {
               className="bg-white shadow-lg print:shadow-none"
               style={{
                 width: '210mm',
-                minHeight: '297mm',
+                height: '297mm',
                 padding: '8mm',
                 boxSizing: 'border-box',
                 pageBreakAfter: pi < pages.length - 1 ? 'always' : 'auto',
@@ -72,13 +70,13 @@ export function BadgePreview({ students, onClose }: BadgePreviewProps) {
                 <tbody>
                   {rows.map(([left, right], ri) => (
                     <tr key={ri}>
-                      <td style={{ width: '50%', padding: '2mm', verticalAlign: 'top' }}>
+                      <td style={{ width: '50%', padding: '1.5mm 2mm', verticalAlign: 'top' }}>
                         <BadgeTemplate student={left} />
                       </td>
-                      <td style={{ width: '50%', padding: '2mm', verticalAlign: 'top' }}>
+                      <td style={{ width: '50%', padding: '1.5mm 2mm', verticalAlign: 'top' }}>
                         {right
                           ? <BadgeTemplate student={right} />
-                          : <div style={{ width: '98mm', minHeight: '135mm' }} />}
+                          : null}
                       </td>
                     </tr>
                   ))}

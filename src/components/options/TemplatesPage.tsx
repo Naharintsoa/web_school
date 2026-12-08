@@ -46,14 +46,15 @@ function buildIframeContent(code: string, twig: string, templateId: string): str
     return '<html><body style="color:#999;font-family:sans-serif;padding:16px;">Aucun contenu à prévisualiser.</body></html>';
   }
   const escapedCode = JSON.stringify(code);
-  const context = templateId === 'releve-cp-couverture' || templateId === 'releve-cp-notes'
-    ? {
-        ...MOCK_CONTEXT,
-        student: { ...MOCK_CONTEXT.student, grade: 'CP' },
-        school: { name: 'Collège Sully', logoUrl: '/assets/logo-sully.png' },
-        cpGrades: [{ name: 'Exemple de matière', scores: ['14.00', '—', '16.00'] }],
-      }
-    : MOCK_CONTEXT;
+  const context = {
+    ...MOCK_CONTEXT,
+    ...(templateId === 'releve-cp-couverture'
+      ? { student: { ...MOCK_CONTEXT.student, grade: 'CP' } }
+      : {}),
+    ...(templateId === 'badge' || templateId === 'releve-cp-couverture'
+      ? { school: { name: 'Collège Sully', logoUrl: '/assets/logo-sully.png' } }
+      : {}),
+  };
   const escapedCtx  = JSON.stringify(context);
   return `<!DOCTYPE html>
 <html>
@@ -82,6 +83,8 @@ interface TemplateListProps {
   onSelect: (id: string) => void;
 }
 
+const EDITABLE_TEMPLATES = DEFAULT_TEMPLATES.filter(tpl => tpl.id !== 'releve-cp-notes');
+
 function TemplateList({ selectedId, onSelect }: TemplateListProps) {
   return (
     <div className="w-64 flex-shrink-0 border-r border-slate-200 bg-slate-50 flex flex-col">
@@ -89,7 +92,7 @@ function TemplateList({ selectedId, onSelect }: TemplateListProps) {
         <h2 className="text-sm font-semibold text-slate-700 uppercase tracking-wide">Templates</h2>
       </div>
       <nav className="flex-1 overflow-y-auto py-2">
-        {DEFAULT_TEMPLATES.map((tpl) => {
+        {EDITABLE_TEMPLATES.map((tpl) => {
           const isActive = selectedId === tpl.id;
           return (
             <button
@@ -257,9 +260,6 @@ function EditorPanel({ template, onSaved }: EditorPanelProps) {
               ].map((v) => (
                 <code key={v} className="bg-amber-100 px-1 rounded mr-1">{v}</code>
               ))}
-              {template.id === 'releve-cp-notes' && (
-                <span> Relevé CP : <code>school.name</code>, <code>school.logoUrl</code>, <code>cpGrades</code> (matière et notes par trimestre).</span>
-              )}
             </div>
             <textarea
               value={code}

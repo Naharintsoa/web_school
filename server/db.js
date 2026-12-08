@@ -345,7 +345,7 @@ export async function initDB() {
       {
         id: 'releve-cp-notes',
         name: 'Relevé de notes CP',
-        description: 'Relevé individuel CP avec notes enregistrées',
+        description: 'Grille trimestrielle vierge pour le relevé CP',
       },
       {
         id: 'certificat-reboisement',
