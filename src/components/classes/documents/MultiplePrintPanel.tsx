@@ -41,6 +41,10 @@ export function MultiplePrintPanel({ grade, schoolYear, students, choices, onClo
   }
 
   if (preview && choice && selectedStudents.length > 0) {
+    if (choice.id === 'grades-cover' && grade === 'CP') {
+      return <TemplatePrintPreview templateId="releve-cp-couverture"
+        students={selectedStudents} schoolYear={schoolYear} onClose={() => setPreview(false)} />;
+    }
     if (choice.id === 'badge' || choice.id === 'identity') {
       return <TemplatePrintPreview templateId={choice.id === 'badge' ? 'badge' : 'certificat-identite'}
         students={selectedStudents} schoolYear={schoolYear} onClose={() => setPreview(false)} />;

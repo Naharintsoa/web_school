@@ -41,12 +41,15 @@ const MOCK_CONTEXT = {
 
 // ─── Construction du contenu iframe ──────────────────────────────────────────
 
-function buildIframeContent(code: string, twig: string): string {
+function buildIframeContent(code: string, twig: string, templateId: string): string {
   if (!code.trim()) {
     return '<html><body style="color:#999;font-family:sans-serif;padding:16px;">Aucun contenu à prévisualiser.</body></html>';
   }
   const escapedCode = JSON.stringify(code);
-  const escapedCtx  = JSON.stringify(MOCK_CONTEXT);
+  const context = templateId === 'releve-cp-couverture'
+    ? { ...MOCK_CONTEXT, student: { ...MOCK_CONTEXT.student, grade: 'CP' } }
+    : MOCK_CONTEXT;
+  const escapedCtx  = JSON.stringify(context);
   return `<!DOCTYPE html>
 <html>
 <head><meta charset="UTF-8"></head>
@@ -136,8 +139,8 @@ function EditorPanel({ template, onSaved }: EditorPanelProps) {
     if (activeTab !== 'preview') return;
     const iframe = iframeRef.current;
     if (!iframe) return;
-    iframe.srcdoc = buildIframeContent(code, twigScript as string);
-  }, [activeTab, code]);
+    iframe.srcdoc = buildIframeContent(code, twigScript as string, template.id);
+  }, [activeTab, code, template.id]);
 
   const handleSave = async () => {
     setSaving(true);

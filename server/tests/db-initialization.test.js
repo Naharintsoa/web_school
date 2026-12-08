@@ -2,14 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initDB, pool } from '../db.js';
 
-function fakeDatabase(initialSubjects, duplicateIndex = false, emptyAdmin = false) {
+function fakeDatabase(initialSubjects, duplicateIndex = false, emptyAdmin = false, initialTemplates = []) {
   let subjects = structuredClone(initialSubjects);
+  const templates = structuredClone(initialTemplates);
   let snapshot;
   const statements = [];
   let insertedAdmin;
   let released = false;
   return {
     get subjects() { return subjects; },
+    get templates() { return templates; },
     get statements() { return statements; },
     get released() { return released; },
     async query(sql, params = []) {
@@ -34,6 +36,11 @@ function fakeDatabase(initialSubjects, duplicateIndex = false, emptyAdmin = fals
         const existing = subjects.find(subject => subject.id === params[0]);
         if (!existing) subjects.push({ id: params[0] });
         else if (statement.includes('DO UPDATE')) existing.teacher = 'replaced';
+      }
+      if (statement.startsWith('INSERT INTO document_templates')) {
+        const existing = templates.find(template => template.id === params[0]);
+        if (!existing) templates.push({ id: params[0], code: '' });
+        else if (!statement.includes('ON CONFLICT (id) DO NOTHING')) existing.code = '';
       }
       if (statement.startsWith('INSERT INTO users')) insertedAdmin = params;
       return { rows: [] };
@@ -69,6 +76,18 @@ test('initialisation des matières', async t => {
       assert.ok(db.subjects.some(subject => subject.id === 'sully-francais-3eme'));
       assert.equal(db.statements.at(-1), 'COMMIT');
       assert.equal(db.released, true);
+    });
+
+    await t.test('initialise le modèle CP sans écraser un modèle personnalisé', async () => {
+      const db = fakeDatabase([], false, false, [{ id: 'releve-cp-couverture', code: 'modèle personnalisé' }]);
+      pool.connect = async () => db;
+      await initDB();
+      await initDB();
+      assert.equal(db.templates.find(template => template.id === 'releve-cp-couverture').code, 'modèle personnalisé');
+      const emptyDb = fakeDatabase([]);
+      pool.connect = async () => emptyDb;
+      await initDB();
+      assert.ok(emptyDb.templates.some(template => template.id === 'releve-cp-couverture'));
     });
 
     await t.test('annule l’initialisation en présence de doublons', async () => {

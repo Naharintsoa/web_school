@@ -406,6 +406,71 @@ const CERTIFICAT_IDENTITE_DEFAULT = `<!DOCTYPE html>
 </body>
 </html>`;
 
+// ─── Couverture du relevé CP ──────────────────────────────────────────────────
+
+const RELEVE_CP_COVER_DEFAULT = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<style>
+  .releve-cp-cover {
+    box-sizing: border-box; min-height: 270mm; padding: 8mm;
+    color: #23395d; font-family: Arial, sans-serif;
+  }
+  .releve-cp-school { font-size: 13pt; font-weight: bold; }
+  .releve-cp-year { color: #526882; font-size: 9pt; margin-top: 2mm; }
+  .releve-cp-title { margin: 4mm 0 3mm; font-size: 19pt; }
+  .releve-cp-details { display: flex; flex-wrap: wrap; gap: 2mm 7mm; margin-bottom: 4mm; font-size: 9pt; }
+  .releve-cp-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8pt; }
+  .releve-cp-table th, .releve-cp-table td { border: 1px solid #aebccd; padding: 1mm 2mm; line-height: 1.15; }
+  .releve-cp-table thead th { background: #dce8f3; text-align: center; }
+  .releve-cp-table thead th:first-child { width: 55%; text-align: left; }
+  .releve-cp-table .releve-cp-group { background: #edf3f8; text-align: left; }
+  .releve-cp-table tbody th[scope="row"] { text-align: left; font-weight: normal; }
+  .releve-cp-table td { height: 3mm; }
+  .releve-cp-footer { margin-top: 3mm; color: #526882; font-size: 8pt; }
+</style>
+</head>
+<body>
+<article class="releve-cp-cover">
+  <div class="releve-cp-school">COLLÈGE PRIVÉ SULLY</div>
+  <div class="releve-cp-year">Année scolaire {{ schoolYear }} · Classe {{ student.grade }}</div>
+  <h1 class="releve-cp-title">Relevé de notes</h1>
+  <div class="releve-cp-details">
+    <span>Nom : <strong>{{ student.lastName }}</strong></span>
+    <span>Prénom(s) : <strong>{{ student.firstName }}</strong></span>
+    <span>Matricule : <strong>{{ student.matricule }}</strong></span>
+  </div>
+  {% set groups = [
+    { name: 'Français', items: ['Expression orale', 'Lecture et compréhension', 'Littérature', 'Écriture', 'Vocabulaire', 'Orthographe', 'Grammaire'], averages: true },
+    { name: 'Mathématiques', items: ['Nombres et calcul', 'Organisation des données', 'Grandeurs et mesures', 'Géométrie'], averages: true },
+    { name: 'Découverte du monde', items: ['Espace', 'Temps', 'Le vivant', 'Matière et objets'], averages: true },
+    { name: 'Autres enseignements', items: ['Éducation physique', 'Arts', 'Éducation morale et civique'], averages: false },
+    { name: 'Malagasy', items: ['Compréhension et expression orale', 'Lecture et écriture'], averages: false },
+    { name: 'Anglais', items: ['Compréhension et expression orale', 'Lecture et écriture'], averages: false }
+  ] %}
+  <table class="releve-cp-table">
+    <thead><tr><th>Domaines et compétences</th><th>Trimestre 1</th><th>Trimestre 2</th><th>Trimestre 3</th></tr></thead>
+    <tbody>
+      {% for group in groups %}
+      <tr><th class="releve-cp-group" colspan="4">{{ group.name }}</th></tr>
+      {% for item in group.items %}
+      <tr><th scope="row">{{ item }}</th><td></td><td></td><td></td></tr>
+      {% endfor %}
+      {% if group.averages %}
+      <tr><th scope="row">Moyenne de l'élève</th><td></td><td></td><td></td></tr>
+      <tr><th scope="row">Moyenne de la classe</th><td></td><td></td><td></td></tr>
+      {% endif %}
+      {% endfor %}
+      <tr><th scope="row">Moyenne générale de l'élève</th><td></td><td></td><td></td></tr>
+      <tr><th scope="row">Moyenne générale de la classe</th><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+  <div class="releve-cp-footer">Grille vierge à compléter — aucune note n'est importée automatiquement.</div>
+</article>
+</body>
+</html>`;
+
 // ─── Export ───────────────────────────────────────────────────────────────────
 
 export const DEFAULT_TEMPLATES: DocumentTemplate[] = [
@@ -432,6 +497,12 @@ export const DEFAULT_TEMPLATES: DocumentTemplate[] = [
     name: "Certificat d'identité",
       description: "Carte d'identité scolaire avec photo et informations élève",
     code: CERTIFICAT_IDENTITE_DEFAULT,
+  },
+  {
+    id: 'releve-cp-couverture',
+    name: 'Relevé de notes CP — couverture',
+    description: 'Couverture individuelle du relevé CP, sans notes',
+    code: RELEVE_CP_COVER_DEFAULT,
   },
 ];
 

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import Twig from 'twig';
 import { getClassPrintOptions } from '../../src/components/classes/documents/classPrintOptions.ts';
+import { getDefaultTemplate } from '../../src/constants/defaultTemplates.ts';
 
 test('propose les impressions vérifiées pour chaque classe et année Sully', () => {
   for (const year of ['2024-2025', '2025-2026', '2026-2027']) {
@@ -24,4 +26,21 @@ test('ne devine pas la configuration des années ou établissements non vérifi�
   assert.equal(getClassPrintOptions('sully', '2027-2028', 'CP'), null);
   assert.equal(getClassPrintOptions('sully-annexe', '2026-2027', 'CP-A'), null);
   assert.equal(getClassPrintOptions('sully', '2026-2027', 'CP-A'), null);
+});
+
+test('la couverture CP utilise les données de chaque élève et échappe le texte', () => {
+  const template = Twig.twig({ data: getDefaultTemplate('releve-cp-couverture').code, autoescape: true, rethrow: true });
+  const first = template.render({ student: { firstName: 'Alice <Test>', lastName: 'Exemple', grade: 'CP', matricule: '123' }, schoolYear: '2026-2027' });
+  const second = template.render({ student: { firstName: 'Paul', lastName: 'Autre', grade: 'CP', matricule: '456' }, schoolYear: '2026-2027' });
+  assert.match(first, /Alice &lt;Test&gt;/);
+  assert.match(first, /2026-2027/);
+  assert.match(first, /123/);
+  assert.match(first, /Trimestre 1/);
+  assert.match(first, /Trimestre 2/);
+  assert.match(first, /Trimestre 3/);
+  assert.match(first, /Mathématiques/);
+  assert.match(first, /Moyenne générale de l'élève/);
+  assert.doesNotMatch(first, /<td>[^<]+<\/td>/);
+  assert.match(second, /Paul/);
+  assert.doesNotMatch(second, /Alice/);
 });

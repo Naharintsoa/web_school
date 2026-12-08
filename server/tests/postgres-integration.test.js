@@ -42,6 +42,17 @@ test('migrations et opérations API sur PostgreSQL isolé', { skip: !databaseUrl
     });
     let student;
 
+    await t.test('le modèle CP reste modifiable et persiste après initialisation', async () => {
+      const url = `${base}/templates/releve-cp-couverture`;
+      const initial = await fetch(url, { headers: admin });
+      assert.equal(initial.status, 200);
+      const saved = await fetch(url, json(admin, 'PUT', { code: '<p>{{ student.firstName }}</p>' }));
+      assert.equal(saved.status, 200);
+      await initDB();
+      const restored = await fetch(url, { headers: admin });
+      assert.equal((await restored.json()).code, '<p>{{ student.firstName }}</p>');
+    });
+
     await t.test('deux utilisateurs détectent une modification concurrente', async () => {
       const created = await fetch(`${base}/students`, json(admin, 'POST', {
         firstName: 'Test', lastName: 'Isolé', grade: '6EME', school: 'sully',

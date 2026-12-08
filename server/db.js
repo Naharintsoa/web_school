@@ -337,6 +337,11 @@ export async function initDB() {
         name: "Certificat d'identité",
         description: 'Carte d\'identité scolaire avec photo et informations élève',
       },
+      {
+        id: 'releve-cp-couverture',
+        name: 'Relevé de notes CP — couverture',
+        description: 'Couverture individuelle du relevé CP, sans notes',
+      },
     ];
     for (const tpl of DEFAULT_TEMPLATE_SEEDS) {
       await client.query(

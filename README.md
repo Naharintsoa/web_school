@@ -70,6 +70,9 @@ reçoivent pas de configuration supposée. Les badges et cartes utilisent les
 modèles Twig enregistrés (ou leur modèle par défaut si vide). Les autres
 options impriment uniquement des couvertures : elles ne contiennent ni notes,
 ni dossier complet, ni attestation de reboisement.
+La couverture du relevé CP utilise également un modèle Twig individuel,
+modifiable dans Options > Templates, avec une grille vierge pour les trois
+trimestres ; aucune note n'y est importée. Les autres couvertures restent inchangées.
 L'aperçu des modèles n'exécute pas de scripts et bloque les images externes ;
 il signale les images indisponibles et les documents trop grands pour une case.
 Tester les options par classe avec

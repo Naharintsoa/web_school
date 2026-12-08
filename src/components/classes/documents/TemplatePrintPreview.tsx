@@ -40,7 +40,7 @@ function loadRenderer(): Promise<TwigRenderer> {
 }
 
 interface TemplatePrintPreviewProps {
-  templateId: 'badge' | 'certificat-identite';
+  templateId: 'badge' | 'certificat-identite' | 'releve-cp-couverture';
   students: Student[];
   schoolYear: string;
   onClose: () => void;
@@ -68,16 +68,18 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
       const styles = [...documents[0].head.querySelectorAll('style')]
         .map(style => style.outerHTML).join('');
       const pages: string[] = [];
-      for (let i = 0; i < documents.length; i += 4) {
-        const cells = documents.slice(i, i + 4)
+      const perPage = templateId === 'releve-cp-couverture' ? 1 : 4;
+      for (let i = 0; i < documents.length; i += perPage) {
+        const cells = documents.slice(i, i + perPage)
           .map(document => `<div class="print-cell">${document.body.innerHTML}</div>`).join('');
-        pages.push(`<section class="print-page">${cells}</section>`);
+        pages.push(`<section class="print-page${perPage === 1 ? ' single' : ''}">${cells}</section>`);
       }
       if (active) setContent(`<!doctype html><html><head><meta charset="utf-8">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; font-src 'self' data:; base-uri 'none'; form-action 'none'">
         ${styles}<style>
           html,body { margin: 0; padding: 0; background: #e5e7eb; }
           .print-page { width:210mm; min-height:297mm; box-sizing:border-box; padding:7mm; margin:0 auto 12px; background:white; display:grid; grid-template-columns:repeat(2,1fr); grid-auto-rows:135mm; align-content:start; }
+          .print-page.single { grid-template-columns:minmax(0,1fr); grid-auto-rows:283mm; }
           .print-cell { box-sizing:border-box; min-width:0; }
           @media print { @page { size:A4 portrait; margin:0; } html,body { background:white; } .print-page { margin:0; break-after:page; } .print-page:last-child { break-after:auto; } }
         </style></head><body>${pages.join('')}</body></html>`);
