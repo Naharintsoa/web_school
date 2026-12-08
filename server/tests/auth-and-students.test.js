@@ -158,18 +158,20 @@ test('authentification et erreurs de base de données', async t => {
         if (sql.includes('FROM users u')) return { rows: [{ ...activeUser, permissions: ['students:view'] }] };
         studentQuery = { sql, params };
         return { rows: [
-          { id: 'one', version: 3, first_name: 'Test', last_name: 'Un', father_name: 'Parent', photo_url: null, has_inline_photo: true },
+          { id: 'one', version: 3, first_name: 'Test', last_name: 'Un', date_of_birth: '2018-01-01', birth_city: 'Antananarivo', grade: 'CP', father_name: 'Parent', photo_url: null, has_inline_photo: true },
           { id: 'two', version: 1, first_name: 'Test', last_name: 'Deux', father_name: null, photo_url: '/uploads/photo.png', has_inline_photo: false },
         ] };
       };
-      const response = await fetch(`${base}/students/overview?year=2026-2027&school=sully`, { headers });
+      const response = await fetch(`${base}/students/overview?year=2026-2027&school=sully&grade=CP`, { headers });
       assert.equal(response.status, 200);
       const students = await response.json();
       assert.deepEqual(students.map(s => [s.id, s.photoUrl, s.hasInlinePhoto]), [
         ['one', null, true], ['two', '/uploads/photo.png', false],
       ]);
-      assert.deepEqual(studentQuery.params, ['2026-2027', 'sully']);
+      assert.equal(students[0].birthCity, 'Antananarivo');
+      assert.deepEqual(studentQuery.params, ['2026-2027', 'sully', 'CP']);
       assert.match(studentQuery.sql, /CASE WHEN photo_url LIKE 'data:%' THEN NULL/);
+      assert.match(studentQuery.sql, /grade = \$3/);
       assert.doesNotMatch(studentQuery.sql, /SELECT \*/);
     });
 

@@ -3,7 +3,7 @@ import { Printer, X } from 'lucide-react';
 import twigUrl from 'twig/twig.min.js?url';
 import { getDefaultTemplate } from '../../../constants/defaultTemplates';
 import { templateService } from '../../../services/templateService';
-import { SCHOOLS, useSchool } from '../../../contexts/SchoolContext';
+import { useSchool } from '../../../contexts/SchoolContext';
 import type { Student } from '../../../types/student';
 
 interface TwigRenderer {
@@ -46,13 +46,14 @@ function loadRenderer(): Promise<TwigRenderer> {
 }
 
 interface TemplatePrintPreviewProps {
-  templateId: 'badge' | 'certificat-identite' | 'releve-cp-couverture' | 'releve-cp-notes' | 'certificat-reboisement';
+  templateId: 'badge' | 'certificat-scolarite' | 'certificat-radiation' | 'certificat-identite' | 'releve-cp-couverture' | 'releve-cp-notes' | 'certificat-reboisement';
   students: Student[];
   schoolYear: string;
   onClose: () => void;
+  autoPrint?: boolean;
 }
 
-export function TemplatePrintPreview({ templateId, students, schoolYear, onClose }: TemplatePrintPreviewProps) {
+export function TemplatePrintPreview({ templateId, students, schoolYear, onClose, autoPrint = false }: TemplatePrintPreviewProps) {
   const { currentSchool } = useSchool();
   const [content, setContent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -60,12 +61,14 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
   const [imageWarning, setImageWarning] = useState(false);
   const [layoutWarning, setLayoutWarning] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
+  const autoPrintStarted = useRef(false);
 
   useEffect(() => {
     let active = true;
     async function prepare() {
       const isBadge = templateId === 'badge';
       const isCpReport = templateId === 'releve-cp-notes';
+      const isSchoolCertificate = templateId === 'certificat-scolarite' || templateId === 'certificat-radiation';
       if (isCpReport && students.some(student =>
         student.grade !== 'CP' || student.school !== currentSchool || student.schoolYear !== schoolYear
       )) {
@@ -82,20 +85,24 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
       const documents = students.map(student =>
         new DOMParser().parseFromString(renderer.render({
           student, schoolYear, today,
-          ...(isBadge || isCpReport ? {
-            school: { name: SCHOOLS[currentSchool].name, logoUrl: '/assets/logo-sully.png' },
-          } : {}),
+          school: {
+            name: currentSchool === 'sully-annexe' ? 'SULLY ANNEXE' : 'COLLEGE PRIVE SULLY',
+            logoUrl: '/assets/logo-sully.png',
+          },
         }), 'text/html')
       );
-      const styles = [...documents[0].head.querySelectorAll('style')]
-        .map(style => style.outerHTML).join('');
+      const styles = documents[0]
+        ? [...documents[0].head.querySelectorAll('style')].map(style => style.outerHTML).join('')
+        : '';
       const pages: string[] = [];
       const isReforestation = templateId === 'certificat-reboisement';
-      const perPage = isBadge ? 8 : isReforestation ? 2 : templateId === 'releve-cp-couverture' || isCpReport ? 1 : 4;
+      const isSinglePage = templateId === 'releve-cp-couverture' || isCpReport;
+      const perPage = isBadge ? 8 : isReforestation ? 2 : isSchoolCertificate ? 2 : isSinglePage ? 1 : 4;
       for (let i = 0; i < documents.length; i += perPage) {
         const cells = documents.slice(i, i + perPage)
           .map(document => `<div class="print-cell">${document.body.innerHTML}</div>`).join('');
-        const pageClass = isBadge ? ' badges' : isReforestation ? ' reboisement' : perPage === 1 ? ' single' : '';
+        const pageClass = isBadge ? ' badges' : isReforestation ? ' reboisement' :
+          isSchoolCertificate ? ' certificates' : isSinglePage ? ' single' : '';
         pages.push(`<section class="print-page${pageClass}">${cells}</section>`);
       }
       if (active) setContent(`<!doctype html><html><head><meta charset="utf-8">
@@ -109,6 +116,9 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
           .print-page.badges .print-cell { min-height:0; display:flex; align-items:center; }
           .print-page.reboisement { height:297mm; min-height:0; grid-template-columns:minmax(0,1fr); grid-template-rows:repeat(2,minmax(0,1fr)); gap:4mm; padding:4mm; }
           .print-page.reboisement .print-cell { height:100%; min-height:0; overflow:hidden; }
+          .print-page.certificates { height:297mm; min-height:0; grid-template-columns:minmax(0,1fr); grid-template-rows:repeat(2,minmax(0,1fr)); gap:4mm; padding:6mm 0 4mm; }
+          .print-page.certificates .print-cell { min-height:0; display:flex; justify-content:center; align-items:center; }
+          .print-page.certificates .page { width:190mm !important; height:128mm !important; min-height:0 !important; margin:0 !important; page-break-before:avoid !important; break-before:avoid !important; }
           @media print { @page { size:A4 portrait; margin:0; } html,body { background:white; } .print-page { margin:0; break-after:page; } .print-page:last-child { break-after:auto; } }
         </style></head><body>${pages.join('')}</body></html>`);
     }
@@ -117,6 +127,13 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
     });
     return () => { active = false; };
   }, [templateId, students, schoolYear, currentSchool]);
+
+  useEffect(() => {
+    if (!autoPrint || !ready || error || autoPrintStarted.current) return;
+    autoPrintStarted.current = true;
+    frame.current?.contentWindow?.print();
+    onClose();
+  }, [autoPrint, ready, error, onClose]);
 
   return (
     <div className="fixed inset-0 z-[70] bg-slate-100 flex flex-col">

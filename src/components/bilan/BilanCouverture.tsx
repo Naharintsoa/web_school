@@ -6,7 +6,7 @@ import type { Student } from '../../types';
 import { CAREER_GRID } from './bilanData';
 
 interface BilanCouvertureProps {
-  student: Student;
+  student: Pick<Student, 'lastName' | 'firstName' | 'dateOfBirth' | 'birthCity' | 'grade'>;
   schoolYear: string;
 }
 

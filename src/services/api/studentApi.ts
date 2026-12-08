@@ -9,6 +9,7 @@ export interface StudentOverview {
   firstName: string;
   lastName: string;
   dateOfBirth: string;
+  birthCity?: string;
   grade: Student['grade'];
   fatherName: string | null;
   photoUrl: string | null;
@@ -30,8 +31,9 @@ export const studentApi = {
     return apiFetch(`/students/counts?${params}`);
   },
 
-  getOverview: async (year: string, school: string): Promise<StudentOverview[]> => {
+  getOverview: async (year: string, school: string, grade?: string): Promise<StudentOverview[]> => {
     const params = new URLSearchParams({ year, school });
+    if (grade) params.set('grade', grade);
     return apiFetch(`/students/overview?${params}`);
   },
 

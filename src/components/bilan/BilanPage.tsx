@@ -5,9 +5,9 @@ import { useEffect, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, Users, ChevronRight } from 'lucide-react';
 import { studentApi } from '../../services/api';
+import type { StudentOverview } from '../../services/api/studentApi';
 import { useSchoolYear } from '../../contexts/SchoolYearContext';
 import { useSchool, SCHOOLS } from '../../contexts/SchoolContext';
-import type { Student } from '../../types';
 import { BILAN_CLASSES, BILAN_CLASSES_ANNEXE } from './bilanData';
 import { BilanCouverture } from './BilanCouverture';
 
@@ -18,7 +18,7 @@ export function BilanPage() {
   const classList = isAnnexe ? BILAN_CLASSES_ANNEXE : BILAN_CLASSES;
 
   const [selectedClass, setSelectedClass] = useState<string>(classList[0]);
-  const [students, setStudents] = useState<Student[]>([]);
+  const [students, setStudents] = useState<StudentOverview[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [printing, setPrinting] = useState(false);
@@ -32,9 +32,9 @@ export function BilanPage() {
     let cancelled = false;
     setLoading(true);
     setSelectedIds(new Set());
-    studentApi.getAll(currentYear, currentSchool).then((all) => {
+    studentApi.getOverview(currentYear, currentSchool, selectedClass).then((classStudents) => {
       if (cancelled) return;
-      setStudents(all.filter(s => s.grade === selectedClass));
+      setStudents(classStudents);
       setLoading(false);
     }).catch(() => {
       if (!cancelled) setLoading(false);
