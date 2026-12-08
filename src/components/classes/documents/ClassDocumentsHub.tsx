@@ -6,13 +6,14 @@
  *  - Badges (multi-sélection)
  *  - Certificat de scolarité (par élève)
  *  - Certificat de radiation  (par élève)
+ *  - Relevé de notes CP vierge (multi-sélection, configuration vérifiée)
  *
  * Remplace les entrées éparpillées dans ClassCard et StudentListTable.
  */
 import React, { useState, useMemo } from 'react';
 import {
   X, Search, CreditCard, FileCheck, FileX, Contact,
-  Users, CheckSquare, Square, Printer,
+  Users, CheckSquare, Square, Printer, FileText,
 } from 'lucide-react';
 import type { Student, ClassLevel } from '../../../types';
 import { useSchool } from '../../../contexts/SchoolContext';
@@ -23,8 +24,9 @@ import { IdentityCardPreview } from '../identity-cards/IdentityCardPreview';
 import { getClassPrintOptions } from './classPrintOptions';
 import { MultiplePrintPanel } from './MultiplePrintPanel';
 import { DocumentStudentInfo } from './DocumentStudentInfo';
+import { TemplatePrintPreview } from './TemplatePrintPreview';
 
-type DocType = 'identity' | 'badge' | 'scolarite' | 'radiation';
+type DocType = 'identity' | 'badge' | 'scolarite' | 'radiation' | 'releve-cp';
 
 interface DocOption {
   key: DocType;
@@ -75,6 +77,16 @@ const DOC_OPTIONS: DocOption[] = [
   },
 ];
 
+const CP_REPORT_OPTION: DocOption = {
+  key: 'releve-cp',
+  label: 'Relevé de notes CP',
+  sublabel: 'Grille vierge à compléter',
+  icon: <FileText size={22} />,
+  multi: true,
+  color: 'text-sky-700',
+  bg: 'bg-sky-50 border-sky-200 hover:border-sky-400',
+};
+
 interface ClassDocumentsHubProps {
   grade: ClassLevel;
   students: Student[];
@@ -85,6 +97,9 @@ export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHu
   const { currentSchool } = useSchool();
   const { currentYear } = useSchoolYear();
   const printChoices = getClassPrintOptions(currentSchool, currentYear, grade);
+  const docOptions = grade === 'CP' && printChoices?.some(choice => choice.id === 'grades-cover')
+    ? [...DOC_OPTIONS, CP_REPORT_OPTION]
+    : DOC_OPTIONS;
   const [showMultiplePrint, setShowMultiplePrint] = useState(false);
   const [activeDoc, setActiveDoc] = useState<DocType>('identity');
   const [search, setSearch] = useState('');
@@ -93,10 +108,11 @@ export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHu
   // Prévisualisation
   const [showBadgePreview, setShowBadgePreview] = useState(false);
   const [showIdentityPreview, setShowIdentityPreview] = useState(false);
+  const [showCpReportPreview, setShowCpReportPreview] = useState(false);
   const [certStudent, setCertStudent] = useState<Student | null>(null);
   const [certType, setCertType] = useState<'scolarite' | 'radiation'>('scolarite');
 
-  const option = DOC_OPTIONS.find(o => o.key === activeDoc)!;
+  const option = docOptions.find(o => o.key === activeDoc) || DOC_OPTIONS[0];
 
   const filtered = useMemo(() =>
     students.filter(s =>
@@ -130,8 +146,9 @@ export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHu
   const selectedStudents = students.filter(s => selected.has(s.id));
 
   const handleGenerate = () => {
-    if (activeDoc === 'badge') { setShowBadgePreview(true); return; }
-    if (activeDoc === 'identity') { setShowIdentityPreview(true); return; }
+    if (option.key === 'badge') { setShowBadgePreview(true); return; }
+    if (option.key === 'identity') { setShowIdentityPreview(true); return; }
+    if (option.key === 'releve-cp') { setShowCpReportPreview(true); return; }
   };
 
   const handleCertClick = (student: Student, type: 'scolarite' | 'radiation') => {
@@ -144,6 +161,11 @@ export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHu
   if (showMultiplePrint && printChoices) {
     return <MultiplePrintPanel grade={grade} schoolYear={currentYear} students={students}
       choices={printChoices} onClose={() => setShowMultiplePrint(false)} />;
+  }
+
+  if (showCpReportPreview && grade === 'CP' && printChoices) {
+    return <TemplatePrintPreview templateId="releve-cp-couverture" students={selectedStudents}
+      schoolYear={currentYear} onClose={() => setShowCpReportPreview(false)} />;
   }
 
   if (showBadgePreview) {
@@ -220,18 +242,18 @@ export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHu
         )}
 
         {/* ── Sélection du type de document ── */}
-        <div className="px-4 sm:px-6 pt-4 pb-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {DOC_OPTIONS.map(opt => (
+        <div className={`px-4 sm:px-6 pt-4 pb-3 grid grid-cols-2 ${docOptions.length === 5 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'} gap-2`}>
+          {docOptions.map(opt => (
             <button
               key={opt.key}
               onClick={() => handleChangeDoc(opt.key)}
               className={`flex flex-col items-center gap-1.5 px-2 py-3 rounded-xl border-2 transition-all text-center ${
-                activeDoc === opt.key
+                option.key === opt.key
                   ? `${opt.bg} border-current ${opt.color} shadow-sm`
                   : 'bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300'
               }`}
             >
-              <span className={activeDoc === opt.key ? opt.color : 'text-slate-400'}>{opt.icon}</span>
+              <span className={option.key === opt.key ? opt.color : 'text-slate-400'}>{opt.icon}</span>
               <span className="text-[11px] font-semibold leading-tight">{opt.label}</span>
               <span className="text-[10px] text-slate-400 leading-tight">{opt.sublabel}</span>
             </button>
@@ -269,7 +291,7 @@ export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHu
             <button
               onClick={handleGenerate}
               className={`flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl text-white shadow-sm active:scale-95 transition-all ${
-                activeDoc === 'identity'
+                option.key === 'identity'
                   ? 'bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700'
                   : 'bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700'
               }`}
@@ -315,11 +337,11 @@ export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHu
                   </div>
 
                   {/* Actions mono-sélection (certificats) */}
-                  {!isMulti && (
+                  {(option.key === 'scolarite' || option.key === 'radiation') && (
                     <button
-                      onClick={() => handleCertClick(student, activeDoc as 'scolarite' | 'radiation')}
+                      onClick={() => handleCertClick(student, option.key === 'scolarite' ? 'scolarite' : 'radiation')}
                       className={`flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-lg text-white transition-all active:scale-95 ${
-                        activeDoc === 'scolarite'
+                        option.key === 'scolarite'
                           ? 'bg-emerald-600 hover:bg-emerald-700'
                           : 'bg-rose-600 hover:bg-rose-700'
                       }`}
