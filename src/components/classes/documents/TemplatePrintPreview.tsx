@@ -1,0 +1,130 @@
+import { useEffect, useRef, useState } from 'react';
+import { Printer, X } from 'lucide-react';
+import twigUrl from 'twig/twig.min.js?url';
+import { getDefaultTemplate } from '../../../constants/defaultTemplates';
+import { templateService } from '../../../services/templateService';
+import type { Student } from '../../../types/student';
+
+interface TwigRenderer {
+  twig(options: { data: string; autoescape: boolean; rethrow: boolean }): {
+    render(context: { student: Student; schoolYear: string; today: string }): string;
+  };
+}
+
+declare global {
+  interface Window { Twig?: TwigRenderer }
+}
+
+let rendererPromise: Promise<TwigRenderer> | undefined;
+
+function loadRenderer(): Promise<TwigRenderer> {
+  if (window.Twig) return Promise.resolve(window.Twig);
+  if (!rendererPromise) {
+    const promise = new Promise<TwigRenderer>((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = twigUrl;
+      script.onload = () => {
+        if (window.Twig) resolve(window.Twig);
+        else reject(new Error('Le moteur de modèles est indisponible.'));
+      };
+      script.onerror = () => reject(new Error('Impossible de charger le moteur de modèles.'));
+      document.head.appendChild(script);
+    }).catch(error => {
+      rendererPromise = undefined;
+      throw error;
+    });
+    rendererPromise = promise;
+    return promise;
+  }
+  return rendererPromise;
+}
+
+interface TemplatePrintPreviewProps {
+  templateId: 'badge' | 'certificat-identite';
+  students: Student[];
+  schoolYear: string;
+  onClose: () => void;
+}
+
+export function TemplatePrintPreview({ templateId, students, schoolYear, onClose }: TemplatePrintPreviewProps) {
+  const [content, setContent] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [imageWarning, setImageWarning] = useState(false);
+  const [layoutWarning, setLayoutWarning] = useState(false);
+  const frame = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function prepare() {
+      const [template, twig] = await Promise.all([templateService.get(templateId), loadRenderer()]);
+      const code = template.code.trim() || getDefaultTemplate(templateId)?.code;
+      if (!code) throw new Error('Ce modèle est vide.');
+      const renderer = twig.twig({ data: code, autoescape: true, rethrow: true });
+      const today = new Date().toLocaleDateString('fr-FR');
+      const documents = students.map(student =>
+        new DOMParser().parseFromString(renderer.render({ student, schoolYear, today }), 'text/html')
+      );
+      const styles = [...documents[0].head.querySelectorAll('style')]
+        .map(style => style.outerHTML).join('');
+      const pages: string[] = [];
+      for (let i = 0; i < documents.length; i += 4) {
+        const cells = documents.slice(i, i + 4)
+          .map(document => `<div class="print-cell">${document.body.innerHTML}</div>`).join('');
+        pages.push(`<section class="print-page">${cells}</section>`);
+      }
+      if (active) setContent(`<!doctype html><html><head><meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; font-src 'self' data:; base-uri 'none'; form-action 'none'">
+        ${styles}<style>
+          html,body { margin: 0; padding: 0; background: #e5e7eb; }
+          .print-page { width:210mm; min-height:297mm; box-sizing:border-box; padding:7mm; margin:0 auto 12px; background:white; display:grid; grid-template-columns:repeat(2,1fr); grid-auto-rows:135mm; align-content:start; }
+          .print-cell { box-sizing:border-box; min-width:0; }
+          @media print { @page { size:A4 portrait; margin:0; } html,body { background:white; } .print-page { margin:0; break-after:page; } .print-page:last-child { break-after:auto; } }
+        </style></head><body>${pages.join('')}</body></html>`);
+    }
+    prepare().catch(err => {
+      if (active) setError(err instanceof Error ? err.message : 'Erreur lors du chargement du modèle.');
+    });
+    return () => { active = false; };
+  }, [templateId, students, schoolYear]);
+
+  return (
+    <div className="fixed inset-0 z-[70] bg-slate-100 flex flex-col">
+      <div className="flex items-center justify-between gap-3 bg-white border-b px-4 py-3">
+        <div>
+          <p className="font-semibold text-slate-800">Aperçu avant impression</p>
+          <p className="text-xs text-slate-500">{students.length} élève(s)</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" disabled={!ready || !!error} onClick={() => frame.current?.contentWindow?.print()}
+            className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white disabled:opacity-40">
+            <Printer size={16} /> Imprimer
+          </button>
+          <button type="button" onClick={onClose} aria-label="Fermer l'aperçu" className="p-2 text-slate-600"><X size={20} /></button>
+        </div>
+      </div>
+      {imageWarning && (
+        <p role="alert" className="bg-amber-50 px-4 py-2 text-sm text-amber-800">
+          Certaines images ne peuvent pas être chargées ; vérifiez l'aperçu avant d'imprimer.
+        </p>
+      )}
+      {layoutWarning && (
+        <p role="alert" className="bg-amber-50 px-4 py-2 text-sm text-amber-800">
+          Le modèle dépasse la place disponible ; ajustez ses dimensions avant d'imprimer.
+        </p>
+      )}
+      {error ? <p role="alert" className="p-6 text-rose-700">Erreur : {error}</p> :
+        content ? <iframe ref={frame} title="Aperçu des documents" srcDoc={content} sandbox="allow-same-origin allow-modals"
+          onLoad={() => {
+            const images = frame.current?.contentDocument?.querySelectorAll('img');
+            setImageWarning(images ? Array.from(images).some(image => !image.complete || image.naturalWidth === 0) : false);
+            const cells = frame.current?.contentDocument?.querySelectorAll('.print-cell');
+            setLayoutWarning(cells ? Array.from(cells).some(cell =>
+              cell.scrollWidth > cell.clientWidth + 1 || cell.scrollHeight > cell.clientHeight + 1
+            ) : false);
+            setReady(true);
+          }} className="flex-1 w-full border-0" /> :
+          <p className="p-6 text-slate-600">Chargement du modèle…</p>}
+    </div>
+  );
+}

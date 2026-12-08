@@ -14,10 +14,15 @@ import {
   X, Search, CreditCard, FileCheck, FileX, Contact,
   Users, CheckSquare, Square, Printer,
 } from 'lucide-react';
-import type { Student } from '../../../types';
+import type { Student, ClassLevel } from '../../../types';
+import { useSchool } from '../../../contexts/SchoolContext';
+import { useSchoolYear } from '../../../contexts/SchoolYearContext';
 import { BadgePreview } from '../../badges/BadgePreview';
 import { CertificatePreview } from '../certificates/CertificatePreview';
 import { IdentityCardPreview } from '../identity-cards/IdentityCardPreview';
+import { getClassPrintOptions } from './classPrintOptions';
+import { MultiplePrintPanel } from './MultiplePrintPanel';
+import { DocumentStudentInfo } from './DocumentStudentInfo';
 
 type DocType = 'identity' | 'badge' | 'scolarite' | 'radiation';
 
@@ -71,12 +76,16 @@ const DOC_OPTIONS: DocOption[] = [
 ];
 
 interface ClassDocumentsHubProps {
-  grade: string;
+  grade: ClassLevel;
   students: Student[];
   onClose: () => void;
 }
 
 export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHubProps) {
+  const { currentSchool } = useSchool();
+  const { currentYear } = useSchoolYear();
+  const printChoices = getClassPrintOptions(currentSchool, currentYear, grade);
+  const [showMultiplePrint, setShowMultiplePrint] = useState(false);
   const [activeDoc, setActiveDoc] = useState<DocType>('identity');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -98,7 +107,8 @@ export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHu
   const toggleOne = (id: string) => {
     setSelected(prev => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
@@ -130,6 +140,11 @@ export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHu
   };
 
   // ── Prévisualisations ──────────────────────────────────────────────────────
+
+  if (showMultiplePrint && printChoices) {
+    return <MultiplePrintPanel grade={grade} schoolYear={currentYear} students={students}
+      choices={printChoices} onClose={() => setShowMultiplePrint(false)} />;
+  }
 
   if (showBadgePreview) {
     return (
@@ -184,14 +199,28 @@ export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHu
           </div>
           <button
             onClick={onClose}
+            aria-label="Fermer les documents de classe"
             className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
           >
             <X size={18} />
           </button>
         </div>
 
+        {currentSchool === 'sully' && (
+          <div className="px-4 sm:px-6 pt-4">
+            {printChoices ? (
+              <button type="button" onClick={() => setShowMultiplePrint(true)}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-700">
+                <Printer size={16} /> Impression multiple
+              </button>
+            ) : (
+              <p className="text-sm text-amber-700">La configuration d'impression multiple n'est pas vérifiée pour cette année et cette classe.</p>
+            )}
+          </div>
+        )}
+
         {/* ── Sélection du type de document ── */}
-        <div className="px-6 pt-4 pb-3 grid grid-cols-4 gap-2">
+        <div className="px-4 sm:px-6 pt-4 pb-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
           {DOC_OPTIONS.map(opt => (
             <button
               key={opt.key}
@@ -210,7 +239,7 @@ export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHu
         </div>
 
         {/* ── Barre recherche + sélection tout ── */}
-        <div className="px-6 py-2 flex items-center gap-3 border-b border-slate-100">
+        <div className="px-4 sm:px-6 py-2 flex flex-wrap items-center gap-3 border-b border-slate-100">
           {isMulti && (
             <button
               onClick={toggleAll}
@@ -226,7 +255,7 @@ export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHu
               )}
             </button>
           )}
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-[10rem]">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
@@ -279,16 +308,10 @@ export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHu
 
                   {/* Infos élève */}
                   <div
-                    className="flex-1 min-w-0 cursor-pointer"
+                    className="flex flex-1 min-w-0 cursor-pointer"
                     onClick={() => isMulti && toggleOne(student.id)}
                   >
-                    <p className="font-semibold text-slate-800 text-sm">
-                      {student.lastName.toUpperCase()} {student.firstName}
-                    </p>
-                    <p className="text-xs text-slate-400">
-                      Mat. {student.matricule || '—'}
-                      {student.issNumber ? ` · ISS ${student.issNumber}` : ''}
-                    </p>
+                    <DocumentStudentInfo student={student} />
                   </div>
 
                   {/* Actions mono-sélection (certificats) */}
@@ -313,7 +336,7 @@ export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHu
 
         {/* ── Pied de page : bouton générer tout (multi) ── */}
         {isMulti && (
-          <div className="px-6 py-3 border-t border-slate-100 flex items-center justify-between">
+          <div className="px-4 sm:px-6 py-3 border-t border-slate-100 flex flex-wrap gap-3 items-center justify-between">
             <p className="text-xs text-slate-500">
               {selected.size} / {students.length} élève{students.length > 1 ? 's' : ''} sélectionné{selected.size > 1 ? 's' : ''}
             </p>

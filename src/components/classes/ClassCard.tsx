@@ -33,6 +33,7 @@ export function ClassCard({ grade, totalStudents, principalTeacher, onTeacherCha
   const [isOpen, setIsOpen] = useState(false);
   const [showStudents, setShowStudents] = useState(false);
   const [showDocumentsHub, setShowDocumentsHub] = useState(false);
+  const [openingDocuments, setOpeningDocuments] = useState(false);
   const [students, setStudents] = useState<Student[]>([]);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -98,12 +99,17 @@ export function ClassCard({ grade, totalStudents, principalTeacher, onTeacherCha
 
   const handleOpenDocuments = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (openingDocuments) return;
+    onSelect();
+    setOpeningDocuments(true);
+    setIsOpen(false);
     try {
       await loadStudents();
       setShowDocumentsHub(true);
-      setIsOpen(false);
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Erreur lors du chargement des élèves', 'error');
+    } finally {
+      setOpeningDocuments(false);
     }
   };
 
@@ -121,11 +127,21 @@ export function ClassCard({ grade, totalStudents, principalTeacher, onTeacherCha
               ? 'border-gray-200 hover:border-violet-300'
               : 'border-gray-200 hover:border-indigo-300'
         }`}
-        onClick={onSelect}
+        onClick={handleOpenDocuments}
       >
         <div className="p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xl font-bold text-gray-900">{grade}</h3>
+            <h3 className="text-xl font-bold text-gray-900">
+              <button
+                type="button"
+                onClick={handleOpenDocuments}
+                disabled={openingDocuments}
+                aria-label={`Ouvrir les documents de la classe ${grade}`}
+                className="rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-50"
+              >
+                {grade}
+              </button>
+            </h3>
 
             {/* Menu déroulant d'actions */}
             <div className="relative" ref={menuRef}>

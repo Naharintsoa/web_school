@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getClassPrintOptions } from '../../src/components/classes/documents/classPrintOptions.ts';
+
+test('propose les impressions vérifiées pour chaque classe et année Sully', () => {
+  for (const year of ['2024-2025', '2025-2026', '2026-2027']) {
+    for (const grade of ['PS', 'MS', 'GS']) {
+      assert.deepEqual(getClassPrintOptions('sully', year, grade).map(o => o.id),
+        ['badge', 'identity', 'maternal-cover']);
+    }
+    for (const grade of ['CP', 'CE1', 'CE2', 'CM1', 'CM2']) {
+      assert.deepEqual(getClassPrintOptions('sully', year, grade).map(o => o.id),
+        ['badge', 'identity', 'bilan-cover', 'bilan-complete-cover', 'grades-cover']);
+      assert.match(getClassPrintOptions('sully', year, grade).at(-1).label, new RegExp(grade));
+    }
+    for (const grade of ['6EME', '5EME', '4EME', '3EME']) {
+      assert.deepEqual(getClassPrintOptions('sully', year, grade).map(o => o.id),
+        ['badge', 'identity', 'bilan-cover', 'bilan-complete-cover', 'reforestation-cover']);
+    }
+  }
+});
+
+test('ne devine pas la configuration des années ou établissements non vérifiés', () => {
+  assert.equal(getClassPrintOptions('sully', '2027-2028', 'CP'), null);
+  assert.equal(getClassPrintOptions('sully-annexe', '2026-2027', 'CP-A'), null);
+  assert.equal(getClassPrintOptions('sully', '2026-2027', 'CP-A'), null);
+});
