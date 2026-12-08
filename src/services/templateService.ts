@@ -28,7 +28,7 @@ export const templateService = {
   },
 
   get(id: string): Promise<TemplateDetail> {
-    return apiFetch(`/api/templates/${id}`);
+    return apiFetch(`/api/templates/${id}`, { cache: 'no-store' });
   },
 
   save(id: string, code: string): Promise<TemplateDetail> {

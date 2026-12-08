@@ -71,6 +71,28 @@ test('authentification et erreurs de base de données', async t => {
       assert.deepEqual(session.permissions, ['grades:view']);
     });
 
+    await t.test('renvoie immédiatement le code de template sauvegardé sans cache', async () => {
+      let savedCode = '';
+      pool.query = async (sql, params) => {
+        if (sql.includes('FROM users u')) {
+          return { rows: [{ ...activeUser, permissions: ['settings:view', 'settings:edit'] }] };
+        }
+        if (sql.startsWith('UPDATE document_templates')) savedCode = params[0];
+        return { rows: [{ id: 'badge', code: savedCode }] };
+      };
+      const code = '<style>.badge-fields { font-size: 20px; }</style>';
+      const saved = await fetch(`${base}/templates/badge`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ code }),
+      });
+      assert.equal(saved.status, 200);
+      const response = await fetch(`${base}/templates/badge`, { headers });
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      assert.equal((await response.json()).code, code);
+    });
+
     await t.test('refuse un compte désactivé', async () => {
       pool.query = async () => ({ rows: [{ ...activeUser, is_active: false }] });
       const response = await fetch(`${base}/session`, { headers });

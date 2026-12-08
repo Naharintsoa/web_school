@@ -26,6 +26,7 @@ router.get('/', requireAuth, requireAnyPermission('documents:generate', 'bulleti
 
 // ─── Récupère un template ─────────────────────────────────────────────────────
 router.get('/:id', requireAuth, requireAnyPermission('documents:generate', 'bulletin:view', 'settings:view', 'admin:settings'), async (req, res) => {
+  res.set('Cache-Control', 'no-store');
   try {
     const { rows } = await pool.query(
       'SELECT * FROM document_templates WHERE id = $1',
