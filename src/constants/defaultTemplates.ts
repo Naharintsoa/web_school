@@ -37,8 +37,8 @@ const BADGE_DEFAULT = `<!DOCTYPE html>
     box-sizing: border-box;
   }
   .badge-header { grid-column: 1 / -1; text-align: center; line-height: 1.15; }
-  .badge-school-name { font-size: 10pt; font-weight: bold; }
-  .badge-school-year { font-size: 9pt; }
+  .badge-school-name { font-size: 1.11em; font-weight: bold; }
+  .badge-school-year { font-size: 1em; }
   .badge-info {
     grid-column: 1;
     grid-row: 2;
@@ -58,7 +58,7 @@ const BADGE_DEFAULT = `<!DOCTYPE html>
     flex-direction: column;
     gap: .8mm;
     min-width: 0;
-    font-size: 8.5pt;
+    font-size: .94em;
     line-height: 1.1;
   }
   .badge-field { margin: 0; overflow-wrap: anywhere; }
