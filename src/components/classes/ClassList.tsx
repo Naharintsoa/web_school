@@ -1,10 +1,12 @@
 import React from 'react';
 import { GraduationCap, Building2 } from 'lucide-react';
-import type { Cycle, Student } from '../../types';
+import type { Cycle } from '../../types';
 import type { ClassLevel } from '../../types/student';
 import { CYCLES, ANNEXE_CYCLES } from '../../utils/cycles';
 import { CycleSection } from './CycleSection';
 import { studentApi } from '../../services/api';
+import { classTeachersApi } from '../../services/api/classTeachersApi';
+import { useToast } from '../../contexts/ToastContext';
 import { useSchoolYear } from '../../contexts/SchoolYearContext';
 import { useSchool, SCHOOLS } from '../../contexts/SchoolContext';
 import { FR } from '../../constants/translations';
@@ -12,13 +14,31 @@ import { FR } from '../../constants/translations';
 export function ClassList() {
   const { currentYear } = useSchoolYear();
   const { currentSchool } = useSchool();
-  const [students, setStudents] = React.useState<Student[]>([]);
+  const { showToast } = useToast();
+  const [studentCounts, setStudentCounts] = React.useState<Record<string, number> | null>(null);
+  const [teachers, setTeachers] = React.useState<Record<string, string>>({});
   const [selectedGrade, setSelectedGrade] = React.useState<ClassLevel | null>(null);
 
   React.useEffect(() => {
-    studentApi.getAll(currentYear, currentSchool).then(setStudents);
+    let active = true;
+    setStudentCounts(null);
+    setTeachers({});
+    studentApi.getCounts(currentYear, currentSchool).then(rows => {
+      if (!active) return;
+      const counts: Record<string, number> = {};
+      rows.forEach(row => { if (row.grade !== null) counts[row.grade] = row.count; });
+      setStudentCounts(counts);
+    }).catch(() => {
+      if (active) showToast('Erreur lors du chargement des effectifs', 'error');
+    });
+    classTeachersApi.getAll(currentSchool).then(rows => {
+      if (active) setTeachers(Object.fromEntries(rows.map(row => [row.grade, row.teacherName])));
+    }).catch(() => {
+      if (active) showToast('Erreur lors du chargement des professeurs principaux', 'error');
+    });
     setSelectedGrade(null); // reset sélection si on change d'établissement
-  }, [currentYear, currentSchool]);
+    return () => { active = false; };
+  }, [currentYear, currentSchool, showToast]);
 
   const isAnnexe = currentSchool === 'sully-annexe';
   const cycles = isAnnexe ? ANNEXE_CYCLES : CYCLES;
@@ -48,7 +68,9 @@ export function ClassList() {
         <CycleSection
           key={cycle}
           cycle={cycle}
-          students={students}
+          studentCounts={studentCounts}
+          teachers={teachers}
+          onTeacherChange={(grade, name) => setTeachers(previous => ({ ...previous, [grade]: name }))}
           gradesList={cycles[cycle].grades as ClassLevel[]}
           selectedGrade={selectedGrade}
           onGradeSelect={setSelectedGrade}

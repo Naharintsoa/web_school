@@ -2,7 +2,7 @@
  * NotificationBell — cloche de notification pour le superadmin.
  * Affiche le nombre de connexions non lues + un panel détaillé au clic.
  */
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Bell, X, Trash2, User, Clock, Monitor } from 'lucide-react';
 import type { LoginNotification } from '../../hooks/useLoginNotifications';
 

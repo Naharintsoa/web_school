@@ -1,32 +1,21 @@
-import React from 'react';
-import type { Cycle, Student } from '../../types/student';
+import type { Cycle } from '../../types/student';
 import type { ClassLevel } from '../../types/student';
 import { CYCLES } from '../../utils/cycles';
-import { mockTeachers } from '../../data/mockTeachers';
 import { ClassCard } from './ClassCard';
 
 interface CycleSectionProps {
   cycle: Cycle;
-  students: Student[];
+  studentCounts: Record<string, number> | null;
+  teachers: Record<string, string>;
+  onTeacherChange: (grade: ClassLevel, name: string) => void;
   /** Liste explicite des niveaux à afficher (Sully ou Annexe) */
   gradesList: ClassLevel[];
   selectedGrade?: ClassLevel | null;
   onGradeSelect: (grade: ClassLevel) => void;
 }
 
-export function CycleSection({ cycle, students, gradesList, selectedGrade, onGradeSelect }: CycleSectionProps) {
+export function CycleSection({ cycle, studentCounts, teachers, onTeacherChange, gradesList, selectedGrade, onGradeSelect }: CycleSectionProps) {
   const cycleInfo = CYCLES[cycle];
-
-  const getStudentCountByGrade = (grade: ClassLevel) =>
-    students.filter(s => s.grade === grade).length;
-
-  // Pour les classes Annexe (ex: 'PS-A'), chercher le teacher du niveau de base ('PS')
-  const getTeachers = (grade: ClassLevel): string | string[] => {
-    const key = grade as keyof typeof mockTeachers;
-    if (mockTeachers[key]) return mockTeachers[key];
-    const base = grade.replace(/-[AB]$/, '') as keyof typeof mockTeachers;
-    return mockTeachers[base] ?? [];
-  };
 
   return (
     <div className="bg-white rounded-lg shadow">
@@ -39,8 +28,9 @@ export function CycleSection({ cycle, students, gradesList, selectedGrade, onGra
             <ClassCard
               key={grade}
               grade={grade}
-              totalStudents={getStudentCountByGrade(grade)}
-              teachers={getTeachers(grade)}
+              totalStudents={studentCounts === null ? null : studentCounts[grade] ?? 0}
+              principalTeacher={teachers[grade] ?? ''}
+              onTeacherChange={name => onTeacherChange(grade, name)}
               isSelected={selectedGrade === grade}
               onSelect={() => onGradeSelect(grade)}
             />

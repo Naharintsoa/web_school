@@ -3,7 +3,6 @@
  * Affiche le titre de la page, le profil utilisateur,
  * et la cloche de notification (superadmin uniquement).
  */
-import React from 'react';
 import { Menu } from 'lucide-react';
 import { useAuthContext } from '../../contexts/AuthContext';
 import { useLoginNotifications } from '../../hooks/useLoginNotifications';

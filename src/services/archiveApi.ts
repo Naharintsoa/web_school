@@ -3,6 +3,11 @@ import type { ArchivedStudent } from '../types/archive';
 import type { Student } from '../types/student';
 
 export const archiveApi = {
+  getCount: async (): Promise<number> => {
+    const result = await apiFetch<{ count: number }>('/archive/count');
+    return result.count;
+  },
+
   getAll: async (): Promise<ArchivedStudent[]> => {
     return apiFetch<ArchivedStudent[]>('/archive');
   },

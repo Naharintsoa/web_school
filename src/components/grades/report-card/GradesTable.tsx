@@ -1,4 +1,3 @@
-import React from 'react';
 import type { Grade } from '../../../types';
 import './print.css';
 import { formatScore } from '../../../utils/grades';

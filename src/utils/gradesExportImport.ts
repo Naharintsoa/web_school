@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import type { Student, Subject } from '../types';
 import type { Grade } from '../types/grade';
 
@@ -19,13 +18,14 @@ export interface ImportResult {
 
 // ─── Export ──────────────────────────────────────────────────────────────────
 
-export function exportGrades(
+export async function exportGrades(
   students: Student[],
   subjects: Subject[],
   grades: Grade[],
   term: 1 | 2 | 3,
   gradeClass: string,
 ) {
+  const XLSX = await import('xlsx');
   const termGrades = grades.filter(g => g.term === term);
   const sorted = [...students].sort((a, b) => a.lastName.localeCompare(b.lastName));
 
@@ -49,7 +49,8 @@ export function exportGrades(
 
 // ─── Import ──────────────────────────────────────────────────────────────────
 
-export function parseImportFile(file: File): Promise<string[][]> {
+export async function parseImportFile(file: File): Promise<string[][]> {
+  const XLSX = await import('xlsx');
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = e => {

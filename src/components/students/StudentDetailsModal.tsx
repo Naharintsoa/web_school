@@ -30,6 +30,7 @@ const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
 interface Props {
   student: Student;
   allStudents?: Student[];
+  loadAllStudents?: () => Promise<Student[]>;
   onClose: () => void;
   onEdit: (student: Student) => void;
   onDelete?: (student: Student) => void;
@@ -41,7 +42,7 @@ function dossierScore(s: Student): number {
   return Math.round(fields.filter(Boolean).length / fields.length * 100);
 }
 
-export function StudentDetailsModal({ student, allStudents = [], onClose, onEdit, onDelete }: Props) {
+export function StudentDetailsModal({ student, allStudents = [], loadAllStudents, onClose, onEdit, onDelete }: Props) {
   const { showToast } = useToast();
   const [current, setCurrent] = useState<Student>(student);
   const [activeTab, setActiveTab] = useState<Tab>('classe');
@@ -52,6 +53,24 @@ export function StudentDetailsModal({ student, allStudents = [], onClose, onEdit
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
   const [loadingFresh, setLoadingFresh] = useState(false);
+  const [loadedStudents, setLoadedStudents] = useState<Student[] | null>(null);
+  const [loadingStudents, setLoadingStudents] = useState(false);
+  const [studentLoadError, setStudentLoadError] = useState(false);
+
+  useEffect(() => {
+    if (activeTab !== 'fratrie' || !loadAllStudents || loadedStudents !== null || studentLoadError) return;
+    let cancelled = false;
+    setLoadingStudents(true);
+    loadAllStudents().then(students => {
+      if (!cancelled) setLoadedStudents(students);
+    }).catch(error => {
+      if (!cancelled) {
+        setStudentLoadError(true);
+        showToast(error instanceof Error ? error.message : 'Erreur lors du chargement des élèves.', 'error');
+      }
+    }).finally(() => { if (!cancelled) setLoadingStudents(false); });
+    return () => { cancelled = true; };
+  }, [activeTab, loadAllStudents, loadedStudents, studentLoadError, showToast]);
 
   // Charger les données fraîches depuis le serveur à chaque ouverture
   useEffect(() => {
@@ -382,10 +401,16 @@ export function StudentDetailsModal({ student, allStudents = [], onClose, onEdit
             {activeTab === 'classe'    && <TabClasse student={current} onGenerate={setDocPreview} />}
             {activeTab === 'adresse'   && <TabAdresse student={current} onSave={p => savePartial(p)} />}
             {activeTab === 'parents'   && <TabParents student={current} onSave={p => savePartial(p)} />}
-            {activeTab === 'fratrie'   && (
+            {activeTab === 'fratrie' && studentLoadError && (
+              <button onClick={() => setStudentLoadError(false)} className="text-indigo-600 underline">
+                Réessayer le chargement des élèves
+              </button>
+            )}
+            {activeTab === 'fratrie' && !studentLoadError && loadAllStudents && (loadingStudents || loadedStudents === null) && <p>Chargement des élèves…</p>}
+            {activeTab === 'fratrie' && !studentLoadError && (!loadAllStudents || loadedStudents !== null) && (
               <SiblingsSection
                 student={current}
-                allStudents={allStudents}
+                allStudents={loadedStudents ?? allStudents}
                 onStudentUpdated={s => { if (s.id === current.id) setCurrent(s); }}
                 onOpenStudent={s => { onEdit(s); setActiveTab('classe'); }}
               />

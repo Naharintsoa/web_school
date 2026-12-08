@@ -1,6 +1,6 @@
 import { TEACHERS } from '../data/teachers';
 import { SUBJECTS } from '../data/subjects';
-import type { Teacher, Subject } from '../types';
+import type { Teacher, Subject } from '../types/teacher';
 
 /**
  * Get teacher information for a specific subject
@@ -22,11 +22,9 @@ export function getTeacherSubjects(teacherId: string): Subject[] {
  * Get all teachers for a specific grade
  */
 export function getTeachersForGrade(grade: string): Teacher[] {
+  void grade;
   // Get all subjects for this grade level
-  const gradeSubjects = SUBJECTS.filter(subject => {
-    // You can add grade-specific logic here
-    return true; // For now, return all teachers
-  });
+  const gradeSubjects = SUBJECTS;
 
   // Get unique teacher IDs
   const teacherIds = [...new Set(gradeSubjects.map(subject => subject.teacherId))];

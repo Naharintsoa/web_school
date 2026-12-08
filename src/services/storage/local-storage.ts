@@ -1,5 +1,3 @@
-import { STORAGE_KEYS } from './constants';
-
 export const localStorage = {
   getData: <T>(key: string): T[] => {
     const data = window.localStorage.getItem(key);

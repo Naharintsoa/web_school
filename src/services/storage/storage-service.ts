@@ -5,11 +5,17 @@ import type { Student } from '../../types/student';
 import type { Grade } from '../../types/grade';
 import type { ArchivedStudent } from '../../types/archive';
 
+interface Store<T> {
+  clear(): Promise<void>;
+  add(item: T): Promise<T>;
+  getAll(): Promise<T[]>;
+}
+
 class StorageService {
-  private async syncStorage<T extends { id: string }>(
+  private async syncStorage<T>(
     key: string,
     data: T[],
-    store: typeof studentStore | typeof gradeStore | typeof archiveStore
+    store: Store<T>
   ): Promise<void> {
     try {
       // Clear existing data
@@ -28,15 +34,15 @@ class StorageService {
     }
   }
 
-  private async getData<T extends { id: string }>(
+  private async getData<T>(
     key: string,
-    store: typeof studentStore | typeof gradeStore | typeof archiveStore
+    store: Store<T>
   ): Promise<T[]> {
     try {
       // Try IndexedDB first
       const dbData = await store.getAll();
       if (dbData.length > 0) {
-        return dbData as T[];
+        return dbData;
       }
 
       // If no IndexedDB data, try localStorage

@@ -2,7 +2,6 @@
  * BilanCouverture — une page imprimable par élève.
  * Reproduit fidèlement la mise en page du PDF "Bilan des Acquis Scolaires".
  */
-import React from 'react';
 import type { Student } from '../../types';
 import { CAREER_GRID } from './bilanData';
 

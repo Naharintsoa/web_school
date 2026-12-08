@@ -1,4 +1,3 @@
-import React from 'react';
 import type { Student } from '../../../../types';
 
 interface StudentCardProps {
@@ -6,7 +5,7 @@ interface StudentCardProps {
   schoolYear: string;
 }
 
-export function StudentCard({ student, schoolYear }: StudentCardProps) {
+export function StudentCard({ student }: StudentCardProps) {
   return (
     <div className="info-card">
       <div className="grid-container">

@@ -45,10 +45,20 @@ test('migrations et opérations API sur PostgreSQL isolé', { skip: !databaseUrl
     await t.test('deux utilisateurs détectent une modification concurrente', async () => {
       const created = await fetch(`${base}/students`, json(admin, 'POST', {
         firstName: 'Test', lastName: 'Isolé', grade: '6EME', school: 'sully',
-        schoolYear: '2026-2027', parentInfo: {},
+        schoolYear: '2026-2027', parentInfo: {}, photoUrl: 'data:image/png;base64,aGVsbG8=',
       }));
       assert.equal(created.status, 201);
       student = await created.json();
+      const overviewResponse = await fetch(`${base}/students/overview?year=2026-2027&school=sully`, { headers: teacher });
+      assert.equal(overviewResponse.status, 200);
+      const overview = await overviewResponse.json();
+      assert.equal(overview.length, 1);
+      assert.equal(overview[0].id, student.id);
+      assert.equal(overview[0].hasInlinePhoto, true);
+      assert.equal(overview[0].photoUrl, null);
+      const photo = await fetch(`${base}/students/${student.id}/photo`, { headers: teacher });
+      assert.equal(photo.status, 200);
+      assert.equal(await photo.text(), 'hello');
       const otherRead = await fetch(`${base}/students/${student.id}`, { headers: teacher });
       assert.equal(otherRead.status, 200);
       const stale = await otherRead.json();

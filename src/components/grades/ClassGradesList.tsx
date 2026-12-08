@@ -18,6 +18,7 @@ import { GradesImportModal } from './GradesImportModal';
 import { exportGrades } from '../../utils/gradesExportImport';
 import { useSchoolYear } from '../../contexts/SchoolYearContext';
 import { useSchool } from '../../contexts/SchoolContext';
+import { useToast } from '../../contexts/ToastContext';
 import { studentApi, gradesApi } from '../../services/api';
 import { subjectsApi } from '../../services/api/subjectsApi';
 import { mockTeachers } from '../../data/mockTeachers';
@@ -41,6 +42,7 @@ interface ClassSubjectStats {
 export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
   const { currentYear } = useSchoolYear();
   const { currentSchool } = useSchool();
+  const { showToast } = useToast();
   const [students, setStudents] = useState<Student[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
@@ -106,7 +108,7 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
 
   const loadData = useCallback(async () => {
     const [loadedStudents, loadedSubjects] = await Promise.all([
-      studentApi.getAll(currentYear, currentSchool),
+      studentApi.getAll(currentYear, currentSchool, grade),
       subjectsApi.getAll(currentSchool, grade),
     ]);
     setStudents(loadedStudents.filter(s => s.grade === grade));
@@ -115,7 +117,7 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
 
   const loadAllClassGrades = useCallback(async () => {
     const [allStudents, allGrades] = await Promise.all([
-      studentApi.getAll(currentYear, currentSchool),
+      studentApi.getAll(currentYear, currentSchool, grade),
       gradesApi.getForClass(currentYear, currentSchool, grade),
     ]);
     const classIds = new Set(allStudents.filter(s => s.grade === grade).map(s => s.id));
@@ -125,7 +127,7 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
   const handleMultiPrint = async () => {
     // Recharger les données fraîches depuis la base
     const [allStudents, allGrades] = await Promise.all([
-      studentApi.getAll(currentYear, currentSchool),
+      studentApi.getAll(currentYear, currentSchool, grade),
       gradesApi.getForClass(currentYear, currentSchool, grade),
     ]);
     const classStudents = allStudents.filter(s => s.grade === grade);
@@ -228,7 +230,7 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
   const openCouncil = async () => {
     // Recharger TOUTES les données de la classe depuis la base (toujours frais)
     const [allStudents, allGrades] = await Promise.all([
-      studentApi.getAll(currentYear, currentSchool),
+      studentApi.getAll(currentYear, currentSchool, grade),
       gradesApi.getForClass(currentYear, currentSchool, grade),
     ]);
     const classIds = new Set(allStudents.filter(s => s.grade === grade).map(s => s.id));
@@ -270,7 +272,7 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
   const openReportCard = async () => {
     // Recharger les données fraîches depuis la base (comme le conseil de classe)
     const [allStudents, allGrades] = await Promise.all([
-      studentApi.getAll(currentYear, currentSchool),
+      studentApi.getAll(currentYear, currentSchool, grade),
       gradesApi.getForClass(currentYear, currentSchool, grade),
     ]);
     const classIds = new Set(allStudents.filter(s => s.grade === grade).map(s => s.id));
@@ -416,7 +418,11 @@ export function ClassGradesList({ grade, onBack }: ClassGradesListProps) {
             </div>
 
             <button
-              onClick={() => exportGrades(students, subjects, allClassGrades.length > 0 ? allClassGrades : [], selectedTerm, grade)}
+              onClick={() => {
+                void exportGrades(students, subjects, allClassGrades, selectedTerm, grade).catch(error => {
+                  showToast(error instanceof Error ? error.message : "Erreur lors de l'export des notes.", 'error');
+                });
+              }}
               title="Exporter les notes en Excel"
               className="flex items-center gap-2 px-3 py-2 text-sm text-emerald-700 border border-emerald-300 rounded-lg hover:bg-emerald-50"
             >

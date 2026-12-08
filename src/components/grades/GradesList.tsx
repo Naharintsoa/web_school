@@ -2,7 +2,7 @@
  * Page de sélection de classe pour accéder aux notes.
  * Affiche les classes Sully ou Sully Annexe selon l'établissement actif.
  */
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { GraduationCap, Building2, Users } from 'lucide-react';
 import { CYCLES, ANNEXE_CYCLES } from '../../utils/cycles';
 import type { Cycle } from '../../types/student';
@@ -10,6 +10,7 @@ import { ClassGradesList } from './ClassGradesList';
 import { studentApi } from '../../services/api';
 import { useSchoolYear } from '../../contexts/SchoolYearContext';
 import { useSchool, SCHOOLS } from '../../contexts/SchoolContext';
+import { useToast } from '../../contexts/ToastContext';
 
 interface GradesListProps {
   initialGrade?: string | null;
@@ -19,8 +20,9 @@ interface GradesListProps {
 export function GradesList({ initialGrade, onGradeSelected }: GradesListProps) {
   const { currentYear } = useSchoolYear();
   const { currentSchool } = useSchool();
+  const { showToast } = useToast();
   const [selectedGrade, setSelectedGrade] = useState<string | null>(null);
-  const [studentCounts, setStudentCounts] = useState<Record<string, number>>({});
+  const [studentCounts, setStudentCounts] = useState<Record<string, number> | null>(null);
 
   useEffect(() => {
     if (initialGrade) {
@@ -31,14 +33,20 @@ export function GradesList({ initialGrade, onGradeSelected }: GradesListProps) {
 
   // Recharger les compteurs si l'établissement ou l'année change
   useEffect(() => {
-    studentApi.getAll(currentYear, currentSchool).then(students => {
+    let active = true;
+    setStudentCounts(null);
+    studentApi.getCounts(currentYear, currentSchool).then(students => {
+      if (!active) return;
       const counts: Record<string, number> = {};
-      students.forEach(s => { counts[s.grade] = (counts[s.grade] ?? 0) + 1; });
+      students.forEach(s => { if (s.grade !== null) counts[s.grade] = s.count; });
       setStudentCounts(counts);
+    }).catch(() => {
+      if (active) showToast('Erreur lors du chargement des effectifs', 'error');
     });
     // Désélectionner si on change d'établissement
     setSelectedGrade(null);
-  }, [currentYear, currentSchool]);
+    return () => { active = false; };
+  }, [currentYear, currentSchool, showToast]);
 
   if (selectedGrade) {
     return (
@@ -82,7 +90,7 @@ export function GradesList({ initialGrade, onGradeSelected }: GradesListProps) {
             <div className="p-5">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {grades.map((grade) => {
-                  const count = studentCounts[grade] ?? 0;
+                  const count = studentCounts === null ? null : studentCounts[grade] ?? 0;
                   return (
                     <button
                       key={grade}
@@ -102,7 +110,7 @@ export function GradesList({ initialGrade, onGradeSelected }: GradesListProps) {
                         isAnnexe ? 'group-hover:text-violet-500' : 'group-hover:text-indigo-500'
                       }`}>
                         <Users size={12} className="mr-1" />
-                        <span>{count} élève{count !== 1 ? 's' : ''}</span>
+                        <span>{count === null ? 'Effectif indisponible' : `${count} élève${count !== 1 ? 's' : ''}`}</span>
                       </div>
                     </button>
                   );

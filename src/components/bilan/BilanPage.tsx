@@ -1,7 +1,7 @@
 /**
  * BilanPage — sélecteur de classe (CP→CM2) + liste des élèves + impression.
  */
-import React, { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, Users, ChevronRight } from 'lucide-react';
 import { studentApi } from '../../services/api';

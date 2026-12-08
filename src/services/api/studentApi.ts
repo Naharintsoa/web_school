@@ -1,14 +1,42 @@
 import { apiFetch } from './client';
 import type { Student } from '../../types';
 
+export interface StudentOverview {
+  id: string;
+  version?: number;
+  studentNumber: number;
+  matricule: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  grade: Student['grade'];
+  fatherName: string | null;
+  photoUrl: string | null;
+  hasInlinePhoto: boolean;
+}
+
 export const studentApi = {
-  getAll: async (year?: string, school?: string): Promise<Student[]> => {
+  getAll: async (year?: string, school?: string, grade?: string): Promise<Student[]> => {
     const params = new URLSearchParams();
     if (year)   params.set('year',   year);
     if (school) params.set('school', school);
+    if (grade)  params.set('grade', grade);
     const qs = params.toString();
     return apiFetch<Student[]>(qs ? `/students?${qs}` : '/students');
   },
+
+  getCounts: async (year: string, school: string): Promise<{ grade: string | null; count: number }[]> => {
+    const params = new URLSearchParams({ year, school });
+    return apiFetch(`/students/counts?${params}`);
+  },
+
+  getOverview: async (year: string, school: string): Promise<StudentOverview[]> => {
+    const params = new URLSearchParams({ year, school });
+    return apiFetch(`/students/overview?${params}`);
+  },
+
+  photoUrl: (id: string): string =>
+    `${import.meta.env.VITE_API_URL ?? ''}/api/students/${encodeURIComponent(id)}/photo`,
 
   getById: async (id: string): Promise<Student> => {
     return apiFetch<Student>(`/students/${id}`);

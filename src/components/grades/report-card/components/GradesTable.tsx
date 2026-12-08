@@ -1,4 +1,3 @@
-import React from 'react';
 import type { Grade } from '../../../../types';
 import { getTeacherForSubject } from '../../../../utils/teachers';
 import { calculateAverage, formatScore } from '../../../../utils/grades';

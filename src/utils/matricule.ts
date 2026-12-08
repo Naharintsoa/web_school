@@ -1,6 +1,6 @@
 import type { ClassLevel, MatriculeInfo } from '../types/student';
 
-const GRADE_CODES: Record<ClassLevel, string> = {
+const GRADE_CODES: Partial<Record<ClassLevel, string>> = {
   'PS': '01',
   'MS': '02',
   'GS': '03',
@@ -22,6 +22,9 @@ export function generateMatricule({ year, grade, sequence }: MatriculeInfo): str
   // ###: Three-digit sequence number
   const yearCode = year.slice(2, 4);
   const gradeCode = GRADE_CODES[grade];
+  if (!gradeCode) {
+    throw new Error(`Aucun code matricule défini pour la classe ${grade}`);
+  }
   const sequenceCode = String(sequence).padStart(3, '0');
   
   return `${yearCode}${gradeCode}${sequenceCode}`;

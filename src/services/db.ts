@@ -1,4 +1,4 @@
-import { openDB, DBSchema, IDBPDatabase } from 'idb';
+import { openDB, DBSchema, IDBPDatabase, StoreNames } from 'idb';
 import type { Student } from '../types/student';
 import type { Grade } from '../types/grade';
 import type { ArchivedStudent } from '../types/archive';
@@ -57,29 +57,29 @@ export async function initDB() {
 }
 
 // Generic CRUD operations
-async function getAll<T>(storeName: keyof CollegeSullyDB): Promise<T[]> {
+async function getAll<N extends StoreNames<CollegeSullyDB>>(storeName: N): Promise<CollegeSullyDB[N]['value'][]> {
   await initDB();
   return db.getAll(storeName);
 }
 
-async function get<T>(storeName: keyof CollegeSullyDB, id: string): Promise<T | undefined> {
+async function get<N extends StoreNames<CollegeSullyDB>>(storeName: N, id: string): Promise<CollegeSullyDB[N]['value'] | undefined> {
   await initDB();
   return db.get(storeName, id);
 }
 
-async function add<T>(storeName: keyof CollegeSullyDB, item: T): Promise<T> {
+async function add<N extends StoreNames<CollegeSullyDB>>(storeName: N, item: CollegeSullyDB[N]['value']): Promise<CollegeSullyDB[N]['value']> {
   await initDB();
   await db.add(storeName, item);
   return item;
 }
 
-async function put<T>(storeName: keyof CollegeSullyDB, item: T): Promise<T> {
+async function put<N extends StoreNames<CollegeSullyDB>>(storeName: N, item: CollegeSullyDB[N]['value']): Promise<CollegeSullyDB[N]['value']> {
   await initDB();
   await db.put(storeName, item);
   return item;
 }
 
-async function remove(storeName: keyof CollegeSullyDB, id: string): Promise<void> {
+async function remove(storeName: StoreNames<CollegeSullyDB>, id: string): Promise<void> {
   await initDB();
   await db.delete(storeName, id);
 }
@@ -87,8 +87,8 @@ async function remove(storeName: keyof CollegeSullyDB, id: string): Promise<void
 // Export database operations
 export const dbOperations = {
   students: {
-    getAll: () => getAll<Student>('students'),
-    get: (id: string) => get<Student>('students', id),
+    getAll: () => getAll('students'),
+    get: (id: string) => get('students', id),
     add: (student: Student) => add('students', student),
     update: (student: Student) => put('students', student),
     delete: (id: string) => remove('students', id),
@@ -99,8 +99,8 @@ export const dbOperations = {
   },
 
   grades: {
-    getAll: () => getAll<Grade>('grades'),
-    get: (id: string) => get<Grade>('grades', id),
+    getAll: () => getAll('grades'),
+    get: (id: string) => get('grades', id),
     add: (grade: Grade) => add('grades', grade),
     update: (grade: Grade) => put('grades', grade),
     delete: (id: string) => remove('grades', id),
@@ -111,14 +111,14 @@ export const dbOperations = {
   },
 
   archive: {
-    getAll: () => getAll<ArchivedStudent>('archive'),
+    getAll: () => getAll('archive'),
     add: (archived: ArchivedStudent) => add('archive', archived),
     delete: (id: string) => remove('archive', id),
   },
 
   examSubjects: {
-    getAll: () => getAll<ExamSubject>('examSubjects'),
-    get: (id: string) => get<ExamSubject>('examSubjects', id),
+    getAll: () => getAll('examSubjects'),
+    get: (id: string) => get('examSubjects', id),
     add: (exam: ExamSubject) => add('examSubjects', exam),
     update: (exam: ExamSubject) => put('examSubjects', exam),
     delete: (id: string) => remove('examSubjects', id),
@@ -129,8 +129,8 @@ export const dbOperations = {
   },
 
   examFiles: {
-    getAll: () => getAll<ExamFile>('examFiles'),
-    get: (id: string) => get<ExamFile>('examFiles', id),
+    getAll: () => getAll('examFiles'),
+    get: (id: string) => get('examFiles', id),
     add: (file: ExamFile) => add('examFiles', file),
     update: (file: ExamFile) => put('examFiles', file),
     delete: (id: string) => remove('examFiles', id),

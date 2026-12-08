@@ -1,5 +1,6 @@
 import { initDB } from './config';
 import type { CollegeSullyDB } from './schema';
+import type { StoreNames } from 'idb';
 
 // Helper to ensure DB is initialized
 async function getDB() {
@@ -7,7 +8,7 @@ async function getDB() {
 }
 
 // Generic CRUD operations
-export async function getAll<T>(storeName: keyof CollegeSullyDB): Promise<T[]> {
+export async function getAll<N extends StoreNames<CollegeSullyDB>>(storeName: N): Promise<CollegeSullyDB[N]['value'][]> {
   try {
     const db = await getDB();
     return await db.getAll(storeName);
@@ -17,7 +18,7 @@ export async function getAll<T>(storeName: keyof CollegeSullyDB): Promise<T[]> {
   }
 }
 
-export async function get<T>(storeName: keyof CollegeSullyDB, id: string): Promise<T | undefined> {
+export async function get<N extends StoreNames<CollegeSullyDB>>(storeName: N, id: string): Promise<CollegeSullyDB[N]['value'] | undefined> {
   try {
     const db = await getDB();
     return await db.get(storeName, id);
@@ -27,13 +28,13 @@ export async function get<T>(storeName: keyof CollegeSullyDB, id: string): Promi
   }
 }
 
-export async function add<T extends { id: string }>(storeName: keyof CollegeSullyDB, item: T): Promise<T> {
+export async function add<N extends StoreNames<CollegeSullyDB>>(storeName: N, item: CollegeSullyDB[N]['value']): Promise<CollegeSullyDB[N]['value']> {
   try {
     const db = await getDB();
     await db.add(storeName, item);
     return item;
-  } catch (error: any) {
-    if (error.name === 'ConstraintError') {
+  } catch (error) {
+    if (error instanceof Error && error.name === 'ConstraintError') {
       return await update(storeName, item);
     }
     console.error(`Failed to add item to ${storeName}:`, error);
@@ -41,7 +42,7 @@ export async function add<T extends { id: string }>(storeName: keyof CollegeSull
   }
 }
 
-export async function update<T extends { id: string }>(storeName: keyof CollegeSullyDB, item: T): Promise<T> {
+export async function update<N extends StoreNames<CollegeSullyDB>>(storeName: N, item: CollegeSullyDB[N]['value']): Promise<CollegeSullyDB[N]['value']> {
   try {
     const db = await getDB();
     await db.put(storeName, item);
@@ -52,7 +53,7 @@ export async function update<T extends { id: string }>(storeName: keyof CollegeS
   }
 }
 
-export async function remove(storeName: keyof CollegeSullyDB, id: string): Promise<void> {
+export async function remove(storeName: StoreNames<CollegeSullyDB>, id: string): Promise<void> {
   try {
     const db = await getDB();
     await db.delete(storeName, id);
@@ -62,7 +63,7 @@ export async function remove(storeName: keyof CollegeSullyDB, id: string): Promi
   }
 }
 
-export async function clear(storeName: keyof CollegeSullyDB): Promise<void> {
+export async function clear(storeName: StoreNames<CollegeSullyDB>): Promise<void> {
   try {
     const db = await getDB();
     await db.clear(storeName);

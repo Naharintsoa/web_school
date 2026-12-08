@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Search, Loader } from 'lucide-react';
 import type { Student } from '../../types';
 import { BadgePreview } from './BadgePreview';
-import { FR } from '../../constants/translations';
 
 interface BadgeGenerationModalProps {
   students: Student[];

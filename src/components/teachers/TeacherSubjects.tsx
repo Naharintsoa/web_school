@@ -1,4 +1,3 @@
-import React from 'react';
 import type { Teacher } from '../../types/teacher';
 import { SUBJECTS } from '../../data/subjects';
 import { SubjectExams } from '../subjects/SubjectExams';

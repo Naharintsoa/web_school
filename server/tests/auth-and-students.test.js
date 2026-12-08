@@ -120,6 +120,120 @@ test('authentification et erreurs de base de données', async t => {
       assert.equal(user.status, 403);
     });
 
+    await t.test('compte les élèves par classe sans charger leurs fiches ou photos', async () => {
+      let studentQuery;
+      pool.query = async (sql, params) => {
+        if (sql.includes('FROM users u')) return { rows: [{ ...activeUser, permissions: ['students:view'] }] };
+        studentQuery = { sql, params };
+        return { rows: [{ grade: '6EME', count: 32 }, { grade: null, count: 1 }] };
+      };
+      const response = await fetch(`${base}/students/counts?year=2026-2027&school=sully`, { headers });
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.json(), [{ grade: '6EME', count: 32 }, { grade: null, count: 1 }]);
+      assert.deepEqual(studentQuery.params, ['2026-2027', 'sully']);
+      assert.match(studentQuery.sql, /SELECT grade, COUNT\(\*\)::integer AS count/);
+      assert.match(studentQuery.sql, /school_year IS NULL/);
+      assert.match(studentQuery.sql, /school IS NULL/);
+      assert.match(studentQuery.sql, /GROUP BY grade/);
+    });
+
+    await t.test('filtre les fiches par classe sans retirer les photos', async () => {
+      let studentQuery;
+      pool.query = async (sql, params) => {
+        if (sql.includes('FROM users u')) return { rows: [{ ...activeUser, permissions: ['students:view'] }] };
+        studentQuery = { sql, params };
+        return { rows: [{ id: 'student-1', first_name: 'Test', last_name: 'Élève', photo_url: 'data:image/png;base64,photo', parent_info: {} }] };
+      };
+      const response = await fetch(`${base}/students?year=2026-2027&school=sully&grade=6EME`, { headers });
+      assert.equal(response.status, 200);
+      assert.equal((await response.json())[0].photoUrl, 'data:image/png;base64,photo');
+      assert.deepEqual(studentQuery.params, ['2026-2027', 'sully', '6EME']);
+      assert.match(studentQuery.sql, /grade = \$3/);
+      assert.match(studentQuery.sql, /SELECT \*/);
+    });
+
+    await t.test('charge une liste légère sans envoyer les photos intégrées', async () => {
+      let studentQuery;
+      pool.query = async (sql, params) => {
+        if (sql.includes('FROM users u')) return { rows: [{ ...activeUser, permissions: ['students:view'] }] };
+        studentQuery = { sql, params };
+        return { rows: [
+          { id: 'one', version: 3, first_name: 'Test', last_name: 'Un', father_name: 'Parent', photo_url: null, has_inline_photo: true },
+          { id: 'two', version: 1, first_name: 'Test', last_name: 'Deux', father_name: null, photo_url: '/uploads/photo.png', has_inline_photo: false },
+        ] };
+      };
+      const response = await fetch(`${base}/students/overview?year=2026-2027&school=sully`, { headers });
+      assert.equal(response.status, 200);
+      const students = await response.json();
+      assert.deepEqual(students.map(s => [s.id, s.photoUrl, s.hasInlinePhoto]), [
+        ['one', null, true], ['two', '/uploads/photo.png', false],
+      ]);
+      assert.deepEqual(studentQuery.params, ['2026-2027', 'sully']);
+      assert.match(studentQuery.sql, /CASE WHEN photo_url LIKE 'data:%' THEN NULL/);
+      assert.doesNotMatch(studentQuery.sql, /SELECT \*/);
+    });
+
+    await t.test('sert les photos intégrées à la demande sans cache persistant', async () => {
+      let photo = 'data:image/png;base64,aGVsbG8=';
+      pool.query = async sql => {
+        if (sql.includes('FROM users u')) return { rows: [{ ...activeUser, permissions: ['students:view'] }] };
+        return { rows: [{ photo_url: photo }] };
+      };
+      const response = await fetch(`${base}/students/one/photo`, { headers });
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('content-type'), 'image/png');
+      assert.match(response.headers.get('cache-control'), /no-store/);
+      assert.equal(await response.text(), 'hello');
+
+      photo = 'data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E';
+      const svg = await fetch(`${base}/students/one/photo`, { headers });
+      assert.equal(svg.status, 200);
+      assert.equal(await svg.text(), '<svg/>');
+
+      photo = 'data:image/png;base64,invalid!';
+      assert.equal((await fetch(`${base}/students/one/photo`, { headers })).status, 422);
+    });
+
+    await t.test('refuse la liste légère et les photos sans permission élèves', async () => {
+      pool.query = async () => ({ rows: [activeUser] });
+      for (const route of ['/students/overview', '/students/one/photo']) {
+        const response = await fetch(`${base}${route}`, { headers });
+        assert.equal(response.status, 403, route);
+      }
+    });
+
+    await t.test('compte les archives sans charger les fiches archivées', async () => {
+      let archiveQuery;
+      pool.query = async sql => {
+        if (sql.includes('FROM users u')) return { rows: [{ ...activeUser, permissions: ['archive:view'] }] };
+        archiveQuery = sql;
+        return { rows: [{ count: 15 }] };
+      };
+      const response = await fetch(`${base}/archive/count`, { headers });
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.json(), { count: 15 });
+      assert.match(archiveQuery, /^SELECT COUNT\(\*\)/);
+    });
+
+    await t.test('charge les professeurs principaux de tout un établissement', async () => {
+      let teacherQuery;
+      pool.query = async (sql, params) => {
+        if (sql.includes('FROM users u')) return { rows: [{ ...activeUser, permissions: ['students:view'] }] };
+        teacherQuery = { sql, params };
+        return { rows: [
+          { school: 'sully', grade: '6EME', teacher_name: 'Professeur A' },
+          { school: 'sully', grade: '5EME', teacher_name: 'Professeur B' },
+        ] };
+      };
+      const response = await fetch(`${base}/class-teachers?school=sully`, { headers });
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.json(), [
+        { school: 'sully', grade: '6EME', teacherName: 'Professeur A' },
+        { school: 'sully', grade: '5EME', teacherName: 'Professeur B' },
+      ]);
+      assert.deepEqual(teacherQuery.params, ['sully']);
+    });
+
     await t.test('filtre les notes par année, établissement et classe', async () => {
       let gradeQuery;
       pool.query = async (sql, params) => {

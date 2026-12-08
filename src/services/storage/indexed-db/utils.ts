@@ -1,4 +1,5 @@
 import { initDB } from './config';
+import type { IDBPDatabase } from 'idb';
 import type { CollegeSullyDB } from './schema';
 
 // Utility function to ensure DB is initialized before any operation

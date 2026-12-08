@@ -75,22 +75,27 @@ function newFamilyId() {
   return 'family-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
 }
 
+function studentFilters({ year, school, grade }) {
+  const conditions = [];
+  const params = [];
+  if (year) {
+    params.push(year);
+    conditions.push(`(school_year = $${params.length} OR school_year IS NULL)`);
+  }
+  if (school) {
+    params.push(school);
+    conditions.push(`(school = $${params.length} OR school IS NULL)`);
+  }
+  if (grade) {
+    params.push(grade);
+    conditions.push(`grade = $${params.length}`);
+  }
+  return { where: conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '', params };
+}
+
 router.get('/', requireAnyPermission('students:view'), async (req, res) => {
   try {
-    const { year, school } = req.query;
-    const conditions = [];
-    const params = [];
-
-    if (year) {
-      params.push(year);
-      conditions.push(`(school_year = $${params.length} OR school_year IS NULL)`);
-    }
-    if (school) {
-      params.push(school);
-      conditions.push(`(school = $${params.length} OR school IS NULL)`);
-    }
-
-    const where = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '';
+    const { where, params } = studentFilters(req.query);
     const { rows } = await pool.query(
       `SELECT * FROM students${where} ORDER BY last_name, first_name`,
       params
@@ -98,6 +103,75 @@ router.get('/', requireAnyPermission('students:view'), async (req, res) => {
     return res.json(rows.map(rowToStudent));
   } catch (err) {
     console.error('Erreur récupération élèves:', err);
+    return res.status(500).json({ message: 'Erreur serveur.' });
+  }
+});
+
+router.get('/counts', requireAnyPermission('students:view'), async (req, res) => {
+  try {
+    const { where, params } = studentFilters(req.query);
+    const { rows } = await pool.query(
+      `SELECT grade, COUNT(*)::integer AS count FROM students${where} GROUP BY grade`,
+      params
+    );
+    return res.json(rows);
+  } catch (err) {
+    console.error('Erreur comptage élèves:', err);
+    return res.status(500).json({ message: 'Erreur serveur.' });
+  }
+});
+
+router.get('/overview', requireAnyPermission('students:view'), async (req, res) => {
+  try {
+    const { where, params } = studentFilters(req.query);
+    const { rows } = await pool.query(
+      `SELECT id, version, student_number, matricule, first_name, last_name, date_of_birth,
+              grade, parent_info->>'fatherName' AS father_name,
+              CASE WHEN photo_url LIKE 'data:%' THEN NULL ELSE photo_url END AS photo_url,
+              COALESCE(photo_url LIKE 'data:%', FALSE) AS has_inline_photo
+       FROM students${where} ORDER BY last_name, first_name`,
+      params
+    );
+    return res.json(rows.map(row => ({
+      id: row.id,
+      version: row.version,
+      studentNumber: row.student_number,
+      matricule: row.matricule,
+      firstName: row.first_name,
+      lastName: row.last_name,
+      dateOfBirth: row.date_of_birth,
+      grade: row.grade,
+      fatherName: row.father_name,
+      photoUrl: row.photo_url,
+      hasInlinePhoto: row.has_inline_photo,
+    })));
+  } catch (err) {
+    console.error('Erreur récupération liste élèves:', err);
+    return res.status(500).json({ message: 'Erreur serveur.' });
+  }
+});
+
+router.get('/:id/photo', requireAnyPermission('students:view'), async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT photo_url FROM students WHERE id = $1', [req.params.id]);
+    if (!rows.length || !rows[0].photo_url) return res.sendStatus(404);
+    const match = /^data:(image\/[a-zA-Z0-9.+-]+)((?:;[a-zA-Z0-9=._-]+)*),([\s\S]*)$/.exec(rows[0].photo_url);
+    if (!match) return res.status(422).json({ message: 'Format de photo non pris en charge.' });
+    const isBase64 = match[2].split(';').includes('base64');
+    if (isBase64 && !/^[A-Za-z0-9+/=\r\n]+$/.test(match[3])) {
+      return res.status(422).json({ message: 'Format de photo non pris en charge.' });
+    }
+    let data;
+    try {
+      data = isBase64 ? Buffer.from(match[3], 'base64') : Buffer.from(decodeURIComponent(match[3]), 'utf8');
+    } catch (error) {
+      if (error instanceof URIError) return res.status(422).json({ message: 'Format de photo non pris en charge.' });
+      throw error;
+    }
+    res.set({ 'Content-Type': match[1], 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+    return res.send(data);
+  } catch (err) {
+    console.error('Erreur récupération photo élève:', err);
     return res.status(500).json({ message: 'Erreur serveur.' });
   }
 });

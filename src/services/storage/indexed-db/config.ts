@@ -1,4 +1,5 @@
 import { openDB } from "idb";
+import type { IDBPDatabase } from 'idb';
 import type { CollegeSullyDB } from './schema';
 
 let db: IDBPDatabase<CollegeSullyDB>;

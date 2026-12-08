@@ -1,5 +1,3 @@
-import type { Grade } from '../types/student';
-
 // Définition des professeurs principaux par classe
 const COLLEGE_TEACHERS = {
   '6EME': 'RAZAFIMIHAJA Saholimalala Odile',
@@ -9,7 +7,7 @@ const COLLEGE_TEACHERS = {
 };
 
 // Combine tous les enseignants dans un seul objet
-export const mockTeachers: Record<Grade, string | string[]> = {
+export const mockTeachers: Partial<Record<string, string | string[]>> = {
   // Garder les enseignants existants pour le primaire
   'PS': ['RAMANANTAHIRY Norolalatiana Sylvia', 'RAVAOHARIMALALA Nirinasoa (Rani)'],
   'MS': ['RAMAROSON Berthe', 'RAZAIARIVELO Tafitaniaina Miangalihaingo Tsiverizo'],

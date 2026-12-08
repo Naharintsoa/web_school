@@ -13,20 +13,23 @@ import { classTeachersApi } from '../../services/api/classTeachersApi';
 import { useNavigation } from '../../contexts/NavigationContext';
 import { useSchoolYear } from '../../contexts/SchoolYearContext';
 import { useSchool } from '../../contexts/SchoolContext';
+import { useToast } from '../../contexts/ToastContext';
 import { FR } from '../../constants/translations';
 
 interface ClassCardProps {
   grade: ClassLevel;
-  totalStudents: number;
-  teachers: string[] | string;
+  totalStudents: number | null;
+  principalTeacher: string;
+  onTeacherChange: (name: string) => void;
   isSelected?: boolean;
   onSelect: () => void;
 }
 
-export function ClassCard({ grade, totalStudents, teachers, isSelected, onSelect }: ClassCardProps) {
+export function ClassCard({ grade, totalStudents, principalTeacher, onTeacherChange, isSelected, onSelect }: ClassCardProps) {
   const { navigateToGrades } = useNavigation();
   const { currentYear } = useSchoolYear();
   const { currentSchool } = useSchool();
+  const { showToast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [showStudents, setShowStudents] = useState(false);
   const [showDocumentsHub, setShowDocumentsHub] = useState(false);
@@ -34,16 +37,9 @@ export function ClassCard({ grade, totalStudents, teachers, isSelected, onSelect
   const menuRef = useRef<HTMLDivElement>(null);
 
   // Professeur principal — chargé depuis la base, éditable
-  const [principalTeacher, setPrincipalTeacher] = useState('');
   const [editingTeacher, setEditingTeacher] = useState(false);
   const [editTeacherVal, setEditTeacherVal] = useState('');
   const [savingTeacher, setSavingTeacher] = useState(false);
-
-  useEffect(() => {
-    classTeachersApi.get(currentSchool, grade).then(name => {
-      if (name) setPrincipalTeacher(name);
-    });
-  }, [currentSchool, grade]);
 
   const startEditTeacher = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -59,8 +55,10 @@ export function ClassCard({ grade, totalStudents, teachers, isSelected, onSelect
     setSavingTeacher(true);
     try {
       await classTeachersApi.update(currentSchool, grade, editTeacherVal.trim());
-      setPrincipalTeacher(editTeacherVal.trim());
+      onTeacherChange(editTeacherVal.trim());
       setEditingTeacher(false);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Erreur lors de la modification du professeur principal', 'error');
     } finally {
       setSavingTeacher(false);
     }
@@ -78,14 +76,18 @@ export function ClassCard({ grade, totalStudents, teachers, isSelected, onSelect
   }, [isOpen]);
 
   const loadStudents = async () => {
-    const all = await studentApi.getAll(currentYear, currentSchool);
-    setStudents(all.filter(s => s.grade === grade));
+    const all = await studentApi.getAll(currentYear, currentSchool, grade);
+    setStudents(all);
   };
 
   const handleViewStudents = async () => {
-    await loadStudents();
-    setShowStudents(true);
-    setIsOpen(false);
+    try {
+      await loadStudents();
+      setShowStudents(true);
+      setIsOpen(false);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Erreur lors du chargement des élèves', 'error');
+    }
   };
 
   const handleViewGrades = (e: React.MouseEvent) => {
@@ -96,12 +98,15 @@ export function ClassCard({ grade, totalStudents, teachers, isSelected, onSelect
 
   const handleOpenDocuments = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    await loadStudents();
-    setShowDocumentsHub(true);
-    setIsOpen(false);
+    try {
+      await loadStudents();
+      setShowDocumentsHub(true);
+      setIsOpen(false);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Erreur lors du chargement des élèves', 'error');
+    }
   };
 
-  const isCollege = /^(6EME|5EME|4EME|3EME)(-[AB])?$/.test(grade);
   const isAnnexe = currentSchool === 'sully-annexe';
 
   return (
@@ -176,12 +181,12 @@ export function ClassCard({ grade, totalStudents, teachers, isSelected, onSelect
           <div className="space-y-3">
             <div className="flex items-center space-x-2">
               <div className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
-                totalStudents > 0
+                totalStudents !== null && totalStudents > 0
                   ? isAnnexe ? 'bg-violet-100 text-violet-700' : 'bg-indigo-100 text-indigo-700'
                   : 'bg-gray-100 text-gray-500'
               }`}>
                 <Users size={13} />
-                <span>{totalStudents} élève{totalStudents !== 1 ? 's' : ''}</span>
+                <span>{totalStudents === null ? 'Effectif indisponible' : `${totalStudents} élève${totalStudents !== 1 ? 's' : ''}`}</span>
               </div>
             </div>
 
@@ -243,7 +248,11 @@ export function ClassCard({ grade, totalStudents, teachers, isSelected, onSelect
           grade={grade}
           students={students}
           onClose={() => setShowStudents(false)}
-          onStudentsChange={loadStudents}
+          onStudentsChange={() => {
+            void loadStudents().catch(error => {
+              showToast(error instanceof Error ? error.message : 'Erreur lors du chargement des élèves', 'error');
+            });
+          }}
         />
       )}
 

@@ -35,6 +35,16 @@ router.get('/', requireAnyPermission('archive:view'), async (_req, res) => {
   }
 });
 
+router.get('/count', requireAnyPermission('archive:view'), async (_req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT COUNT(*)::integer AS count FROM archive');
+    return res.json({ count: rows[0].count });
+  } catch (err) {
+    console.error('Erreur comptage archive:', err);
+    return res.status(500).json({ message: 'Erreur serveur.' });
+  }
+});
+
 // ─── POST /api/archive ────────────────────────────────────────────────────────
 router.post('/', requireAnyPermission('archive:manage'), async (req, res) => {
   const { student, reason } = req.body;

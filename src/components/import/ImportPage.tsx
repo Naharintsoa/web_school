@@ -13,14 +13,14 @@
 import React, { useState, useCallback, useRef } from 'react';
 import {
   Upload, FileSpreadsheet, CheckCircle, XCircle, AlertTriangle,
-  ArrowRight, RotateCcw, Info, ChevronDown, ChevronUp, Download,
+  RotateCcw, Info, ChevronDown, ChevronUp, Download,
 } from 'lucide-react';
 // xlsx est chargé dynamiquement pour ne pas alourdir le bundle principal
 import { studentApi } from '../../services/api';
 import { useSchoolYear } from '../../contexts/SchoolYearContext';
 import { useToast } from '../../contexts/ToastContext';
 import { SCHOOL_YEARS } from '../../utils/schoolYears';
-import type { Student, Grade as GradeType, Cycle } from '../../types';
+import type { Student, SullyClassLevel as GradeType, Cycle } from '../../types';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -593,6 +593,7 @@ export function ImportPage() {
           },
           enrollmentDate: row.enrollmentDate || today,
           schoolYear: row.schoolYear || importYear,
+          school: 'sully',
         };
         await studentApi.create(studentData);
         if (row.matricule) existingMatricules.add(row.matricule);

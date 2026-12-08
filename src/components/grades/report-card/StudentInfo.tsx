@@ -1,4 +1,3 @@
-import React from 'react';
 import type { Student } from '../../../types';
 
 interface StudentInfoProps {
