@@ -6,7 +6,7 @@
  *  - Badges (multi-sélection)
  *  - Certificat de scolarité (par élève)
  *  - Certificat de radiation  (par élève)
- *  - Relevé de notes CP vierge (multi-sélection, configuration vérifiée)
+ *  - Relevé de notes CP (multi-sélection, configuration vérifiée)
  *
  * Remplace les entrées éparpillées dans ClassCard et StudentListTable.
  */
@@ -80,7 +80,7 @@ const DOC_OPTIONS: DocOption[] = [
 const CP_REPORT_OPTION: DocOption = {
   key: 'releve-cp',
   label: 'Relevé de notes CP',
-  sublabel: 'Grille vierge à compléter',
+  sublabel: 'Notes enregistrées par matière',
   icon: <FileText size={22} />,
   multi: true,
   color: 'text-sky-700',
@@ -164,7 +164,7 @@ export function ClassDocumentsHub({ grade, students, onClose }: ClassDocumentsHu
   }
 
   if (showCpReportPreview && grade === 'CP' && printChoices) {
-    return <TemplatePrintPreview templateId="releve-cp-couverture" students={selectedStudents}
+    return <TemplatePrintPreview templateId="releve-cp-notes" students={selectedStudents}
       schoolYear={currentYear} onClose={() => setShowCpReportPreview(false)} />;
   }
 

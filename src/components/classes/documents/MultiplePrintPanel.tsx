@@ -42,11 +42,15 @@ export function MultiplePrintPanel({ grade, schoolYear, students, choices, onClo
 
   if (preview && choice && selectedStudents.length > 0) {
     if (choice.id === 'grades-cover' && grade === 'CP') {
-      return <TemplatePrintPreview templateId="releve-cp-couverture"
+      return <TemplatePrintPreview templateId="releve-cp-notes"
         students={selectedStudents} schoolYear={schoolYear} onClose={() => setPreview(false)} />;
     }
     if (choice.id === 'badge' || choice.id === 'identity') {
       return <TemplatePrintPreview templateId={choice.id === 'badge' ? 'badge' : 'certificat-identite'}
+        students={selectedStudents} schoolYear={schoolYear} onClose={() => setPreview(false)} />;
+    }
+    if (choice.id === 'reforestation-cover') {
+      return <TemplatePrintPreview templateId="certificat-reboisement"
         students={selectedStudents} schoolYear={schoolYear} onClose={() => setPreview(false)} />;
     }
     return <CoverPrintPreview choice={choice} students={selectedStudents} schoolYear={schoolYear} onClose={() => setPreview(false)} />;
@@ -70,8 +74,14 @@ export function MultiplePrintPanel({ grade, schoolYear, students, choices, onClo
           }} className="w-full rounded-lg border border-slate-300 p-2 text-sm">
             {choices.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
-          {choice && choice.id !== 'badge' && choice.id !== 'identity' && (
-            <p className="text-xs text-slate-500">Cette option imprime uniquement une couverture, sans notes ni attestation.</p>
+          {choice?.id === 'grades-cover' && grade === 'CP' ? (
+            <p className="text-xs text-slate-500">Les notes enregistrées sont affichées séparément des sous-domaines non associés.</p>
+          ) : choice && choice.id !== 'badge' && choice.id !== 'identity' && (
+            <p className="text-xs text-slate-500">
+              {choice.id === 'reforestation-cover'
+                ? 'Un certificat nominatif par élève, deux certificats par page A4.'
+                : 'Cette option imprime uniquement une couverture, sans notes ni attestation.'}
+            </p>
           )}
           <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Rechercher un élève…"
             aria-label="Rechercher un élève" className="w-full rounded-lg border border-slate-300 p-2 text-sm" />

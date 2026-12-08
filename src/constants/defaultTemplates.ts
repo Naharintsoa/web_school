@@ -471,6 +471,193 @@ const RELEVE_CP_COVER_DEFAULT = `<!DOCTYPE html>
 </body>
 </html>`;
 
+// ─── Relevé CP avec matières enregistrées ─────────────────────────────────────
+
+const RELEVE_CP_NOTES_DEFAULT = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<style>
+  .cp-report { color:#23395d; font-family:Arial,sans-serif; font-size:7pt; }
+  .cp-heading { display:flex; align-items:center; gap:4mm; border-bottom:1px solid #aebccd; padding-bottom:2mm; }
+  .cp-heading img { width:16mm; height:16mm; object-fit:contain; }
+  .cp-school { font-size:13pt; font-weight:bold; }
+  .cp-title { margin:2mm 0; font-size:14pt; }
+  .cp-identity { display:flex; flex-wrap:wrap; gap:1mm 5mm; margin-bottom:2mm; }
+  .cp-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:6.5pt; }
+  .cp-table th, .cp-table td { border:1px solid #aebccd; padding:0.35mm 1mm; line-height:1.05; }
+  .cp-table thead th { background:#dce8f3; }
+  .cp-table th:first-child { width:55%; text-align:left; }
+  .cp-table td { text-align:center; }
+  .cp-table .cp-group { background:#edf3f8; text-align:left; }
+  .cp-table tbody th[scope="row"] { text-align:left; font-weight:normal; }
+  .cp-subtitle { margin:2mm 0 1mm; font-size:8pt; }
+  .cp-note { margin:1mm 0; font-size:6.5pt; }
+</style>
+</head>
+<body>
+<article class="cp-report">
+  <header class="cp-heading">
+    <img src="{{ school.logoUrl }}" alt="Logo de l'établissement">
+    <div><div class="cp-school">{{ school.name }}</div><div>Année scolaire {{ schoolYear }} · Classe {{ student.grade }}</div></div>
+  </header>
+  <h1 class="cp-title">Relevé de notes CP</h1>
+  <div class="cp-identity">
+    <span>Nom : <strong>{{ student.lastName }}</strong></span>
+    <span>Prénom(s) : <strong>{{ student.firstName }}</strong></span>
+    <span>Matricule : <strong>{{ student.matricule }}</strong></span>
+  </div>
+  {% set groups = [
+    { name: 'Français', items: ['Expression orale', 'Lecture et compréhension', 'Littérature', 'Écriture', 'Vocabulaire', 'Orthographe', 'Grammaire'], averages: true },
+    { name: 'Mathématiques', items: ['Nombres et calcul', 'Organisation des données', 'Grandeurs et mesures', 'Géométrie'], averages: true },
+    { name: 'Découverte du monde', items: ['Espace', 'Temps', 'Le vivant', 'Matière et objets'], averages: true },
+    { name: 'Autres enseignements', items: ['Éducation physique', 'Arts', 'Éducation morale et civique'], averages: false },
+    { name: 'Malagasy', items: ['Compréhension et expression orale', 'Lecture et écriture'], averages: false },
+    { name: 'Anglais', items: ['Compréhension et expression orale', 'Lecture et écriture'], averages: false }
+  ] %}
+  <table class="cp-table">
+    <thead><tr><th>Domaines et compétences</th><th>Trimestre 1</th><th>Trimestre 2</th><th>Trimestre 3</th></tr></thead>
+    <tbody>
+      {% for group in groups %}
+      <tr><th class="cp-group" colspan="4">{{ group.name }}</th></tr>
+      {% for item in group.items %}
+      <tr><th scope="row">{{ item }}</th><td></td><td></td><td></td></tr>
+      {% endfor %}
+      {% if group.averages %}
+      <tr><th scope="row">Moyenne de l'élève</th><td></td><td></td><td></td></tr>
+      <tr><th scope="row">Moyenne de la classe</th><td></td><td></td><td></td></tr>
+      {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="cp-note">Sous-domaines laissés vierges : aucune correspondance n'a été définie.</p>
+  <h2 class="cp-subtitle">Notes des matières enregistrées</h2>
+  <table class="cp-table">
+    <thead><tr><th>Matière</th><th>Trimestre 1</th><th>Trimestre 2</th><th>Trimestre 3</th></tr></thead>
+    <tbody>
+      {% for row in cpGrades %}
+      <tr><th scope="row">{{ row.name }}</th>{% for score in row.scores %}<td>{{ score }}</td>{% endfor %}</tr>
+      {% else %}
+      <tr><td colspan="4">Aucune note enregistrée pour cet élève.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</article>
+</body>
+</html>`;
+
+// ─── Certificat de reboisement ────────────────────────────────────────────────
+
+const CERTIFICAT_REBOISEMENT_DEFAULT = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  body { margin: 0; font-family: Arial, sans-serif; color: #252a27; }
+  .reboisement-certificate {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-height: 135mm;
+    overflow: hidden;
+    background: #fff;
+    text-align: center;
+  }
+  .certificate-frame {
+    position: absolute;
+    inset: 2mm;
+    box-sizing: border-box;
+    border: 2px solid #176a45;
+    border-radius: 12mm;
+    outline: 1px solid #176a45;
+    outline-offset: -5mm;
+  }
+  .tree-watermark {
+    position: absolute;
+    width: 58%;
+    height: 72%;
+    left: 21%;
+    top: 16%;
+    opacity: .48;
+  }
+  .certificate-content {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 135mm;
+    padding: 8mm 9mm 5mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .event-title { margin: 0; font-size: 19pt; font-weight: 400; }
+  .event-location, .event-date, .student-name, .student-grade {
+    font-family: cursive;
+    font-style: italic;
+  }
+  .event-location { margin: 5mm 0 1mm; font-size: 13pt; }
+  .event-date { margin: 0; font-size: 13pt; }
+  .certificate-title {
+    margin: 6mm 0 3mm;
+    font-size: 21pt;
+    font-weight: 400;
+    letter-spacing: .4mm;
+  }
+  .issued-label { margin: 0 0 1mm; font-size: 12pt; }
+  .student-name { margin: 0; font-size: 17pt; }
+  .student-grade { margin: 1mm 0 0; font-size: 14pt; }
+  .partners {
+    width: 100%;
+    margin: auto 0 6mm;
+    display: flex;
+    justify-content: space-between;
+    gap: 8mm;
+    text-align: center;
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+  .partners p { margin: 0; }
+  .motto { margin: 0; font-size: 10pt; line-height: 1.35; }
+  .motto-quote { margin: 1mm 0 0; font-size: 10pt; }
+  @media print {
+    .reboisement-certificate, .certificate-content { min-height: 0; }
+  }
+</style>
+</head>
+<body>
+<article class="reboisement-certificate">
+  <div class="certificate-frame"></div>
+  <svg class="tree-watermark" viewBox="0 0 300 360" aria-hidden="true">
+    <g fill="#cfe5d8">
+      <circle cx="150" cy="93" r="67"></circle>
+      <circle cx="101" cy="134" r="48"></circle>
+      <circle cx="199" cy="134" r="48"></circle>
+      <circle cx="150" cy="158" r="57"></circle>
+    </g>
+    <path d="M137 166h26l14 151h-54z" fill="#d9d3c8"></path>
+    <path d="M38 321h224l18 13H20z" fill="#e6e2da"></path>
+  </svg>
+  <div class="certificate-content">
+    <h1 class="event-title">Reboisement</h1>
+    <p class="event-location">Amboatomitsangana - Commune Ambohitrabiby</p>
+    <p class="event-date">12 février 2026</p>
+    <h2 class="certificate-title">CERTIFICAT DE PARTICIPATION</h2>
+    <p class="issued-label">Délivré à</p>
+    <p class="student-name">{{ student.lastName }} {{ student.firstName }}</p>
+    <p class="student-grade">(Classe de {{ student.grade }})</p>
+    <div class="partners">
+      <p>Association environnementale<br>EDAEN-MADAGASCAR</p>
+      <p>Collège Privé SULLY<br>Ambodivonkely</p>
+    </div>
+    <p class="motto">Le reboisement : une action de pérennisation et d'exploitation durable des ressources naturelles</p>
+    <p class="motto-quote">"Hoan'i Madagasikara"</p>
+  </div>
+</article>
+</body>
+</html>`;
+
 // ─── Export ───────────────────────────────────────────────────────────────────
 
 export const DEFAULT_TEMPLATES: DocumentTemplate[] = [
@@ -503,6 +690,18 @@ export const DEFAULT_TEMPLATES: DocumentTemplate[] = [
     name: 'Relevé de notes CP — couverture',
     description: 'Couverture individuelle du relevé CP, sans notes',
     code: RELEVE_CP_COVER_DEFAULT,
+  },
+  {
+    id: 'releve-cp-notes',
+    name: 'Relevé de notes CP',
+    description: 'Relevé individuel CP avec notes enregistrées',
+    code: RELEVE_CP_NOTES_DEFAULT,
+  },
+  {
+    id: 'certificat-reboisement',
+    name: 'Certificat de reboisement',
+    description: 'Certificat de participation au reboisement, deux par page A4',
+    code: CERTIFICAT_REBOISEMENT_DEFAULT,
   },
 ];
 

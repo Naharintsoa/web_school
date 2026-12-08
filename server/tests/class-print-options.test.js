@@ -18,8 +18,32 @@ test('propose les impressions vérifiées pour chaque classe et année Sully', (
     for (const grade of ['6EME', '5EME', '4EME', '3EME']) {
       assert.deepEqual(getClassPrintOptions('sully', year, grade).map(o => o.id),
         ['badge', 'identity', 'bilan-cover', 'bilan-complete-cover', 'reforestation-cover']);
+      assert.equal(getClassPrintOptions('sully', year, grade).at(-1).label, 'Certificat de reboisement');
     }
   }
+});
+
+test('le template de reboisement personnalise chaque certificat et échappe les noms', () => {
+  const template = Twig.twig({
+    data: getDefaultTemplate('certificat-reboisement').code,
+    autoescape: true,
+    rethrow: true,
+  });
+  const first = template.render({
+    student: { firstName: 'Alice <Test>', lastName: 'RAKOTO', grade: '3EME' },
+  });
+  const second = template.render({
+    student: { firstName: 'Paul', lastName: 'ANDRIA', grade: '3EME' },
+  });
+
+  assert.match(first, /RAKOTO Alice &lt;Test&gt;/);
+  assert.match(first, /Classe de 3EME/);
+  assert.match(first, /CERTIFICAT DE PARTICIPATION/);
+  assert.match(first, /Amboatomitsangana - Commune Ambohitrabiby/);
+  assert.match(first, /EDAEN-MADAGASCAR/);
+  assert.match(first, /Hoan'i Madagasikara/);
+  assert.match(second, /ANDRIA Paul/);
+  assert.doesNotMatch(second, /RAKOTO/);
 });
 
 test('ne devine pas la configuration des années ou établissements non vérifiés', () => {

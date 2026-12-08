@@ -46,8 +46,13 @@ function buildIframeContent(code: string, twig: string, templateId: string): str
     return '<html><body style="color:#999;font-family:sans-serif;padding:16px;">Aucun contenu à prévisualiser.</body></html>';
   }
   const escapedCode = JSON.stringify(code);
-  const context = templateId === 'releve-cp-couverture'
-    ? { ...MOCK_CONTEXT, student: { ...MOCK_CONTEXT.student, grade: 'CP' } }
+  const context = templateId === 'releve-cp-couverture' || templateId === 'releve-cp-notes'
+    ? {
+        ...MOCK_CONTEXT,
+        student: { ...MOCK_CONTEXT.student, grade: 'CP' },
+        school: { name: 'Collège Sully', logoUrl: '/assets/logo-sully.png' },
+        cpGrades: [{ name: 'Exemple de matière', scores: ['14.00', '—', '16.00'] }],
+      }
     : MOCK_CONTEXT;
   const escapedCtx  = JSON.stringify(context);
   return `<!DOCTYPE html>
@@ -252,6 +257,9 @@ function EditorPanel({ template, onSaved }: EditorPanelProps) {
               ].map((v) => (
                 <code key={v} className="bg-amber-100 px-1 rounded mr-1">{v}</code>
               ))}
+              {template.id === 'releve-cp-notes' && (
+                <span> Relevé CP : <code>school.name</code>, <code>school.logoUrl</code>, <code>cpGrades</code> (matière et notes par trimestre).</span>
+              )}
             </div>
             <textarea
               value={code}

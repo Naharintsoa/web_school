@@ -88,6 +88,8 @@ test('initialisation des matières', async t => {
       pool.connect = async () => emptyDb;
       await initDB();
       assert.ok(emptyDb.templates.some(template => template.id === 'releve-cp-couverture'));
+      assert.ok(emptyDb.templates.some(template => template.id === 'releve-cp-notes'));
+      assert.ok(emptyDb.templates.some(template => template.id === 'certificat-reboisement'));
     });
 
     await t.test('annule l’initialisation en présence de doublons', async () => {

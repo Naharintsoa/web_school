@@ -342,6 +342,16 @@ export async function initDB() {
         name: 'Relevé de notes CP — couverture',
         description: 'Couverture individuelle du relevé CP, sans notes',
       },
+      {
+        id: 'releve-cp-notes',
+        name: 'Relevé de notes CP',
+        description: 'Relevé individuel CP avec notes enregistrées',
+      },
+      {
+        id: 'certificat-reboisement',
+        name: 'Certificat de reboisement',
+        description: 'Certificat de participation au reboisement, deux par page A4',
+      },
     ];
     for (const tpl of DEFAULT_TEMPLATE_SEEDS) {
       await client.query(

@@ -38,7 +38,7 @@ export function getClassPrintOptions(school: SchoolId, year: string, grade: Clas
     return [...COMMON, ...BILAN, { id: 'grades-cover', label: `Relevé de notes ${grade} (couverture)` }];
   }
   if (COLLEGE.has(grade)) {
-    return [...COMMON, ...BILAN, { id: 'reforestation-cover', label: 'Certificat de reboisement (couverture)' }];
+    return [...COMMON, ...BILAN, { id: 'reforestation-cover', label: 'Certificat de reboisement' }];
   }
   return null;
 }
