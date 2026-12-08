@@ -540,42 +540,42 @@ const RELEVE_CP_NOTES_DEFAULT = `<!DOCTYPE html>
       <tr><th>Note</th><th></th><th>Note</th><th></th><th>Note</th><th></th></tr>
     </thead>
     <tbody>
-      <tr><th class="cp-domain" rowspan="9">Français</th><td colspan="2" class="cp-item">Langage oral</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="2" class="cp-item">Lecture et comprehension de l'écrit</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="2" class="cp-item">Littérature</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><th class="cp-subdomain" rowspan="4">Etude de la langue</th><td class="cp-item">Ecriture</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td class="cp-item">Vocabulaire / Lexique</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td class="cp-item">Orthographe</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td class="cp-item">Grammaire</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="2" class="cp-average">Moyenne de l'élève</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="2" class="cp-average">Moyenne de la classe</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><th class="cp-domain" rowspan="9">Français</th><td colspan="2" class="cp-item">Langage oral</td><td></td><td rowspan="0"></td><td></td><td rowspan="0"></td><td></td><td rowspan="0"></td></tr>
+      <tr><td colspan="2" class="cp-item">Lecture et comprehension de l'écrit</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-item">Littérature</td><td></td><td></td><td></td></tr>
+      <tr><th class="cp-subdomain" rowspan="4">Etude de la langue</th><td class="cp-item">Ecriture</td><td></td><td></td><td></td><td></td></tr>
+      <tr><td class="cp-item">Vocabulaire / Lexique</td><td></td><td></td><td></td></tr>
+      <tr><td class="cp-item">Orthographe</td><td></td><td></td><td></td></tr>
+      <tr><td class="cp-item">Grammaire</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-average">Moyenne de l'élève</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-average">Moyenne de la classe</td><td></td><td></td><td></td></tr>
 
-      <tr><th class="cp-domain" rowspan="6">Mathématiques</th><td colspan="2" class="cp-item">Nombres et calculs</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="2" class="cp-item">O.G.D</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="2" class="cp-item">Grandeurs et Mesures</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="2" class="cp-item">Espace et Géométrie</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="2" class="cp-average">Moyenne de l'élève</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="2" class="cp-average">Moyenne de la classe</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><th class="cp-domain" rowspan="6">Mathématiques</th><td colspan="2" class="cp-item">Nombres et calculs</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-item">O.G.D</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-item">Grandeurs et Mesures</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-item">Espace et Géométrie</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-average">Moyenne de l'élève</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-average">Moyenne de la classe</td><td></td><td></td><td></td></tr>
 
-      <tr><th class="cp-domain" rowspan="6">Questionner le monde</th><td colspan="2" class="cp-item">Espace</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="2" class="cp-item">Temps</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="2" class="cp-item">Vivant</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="2" class="cp-item">Matières et Objets</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="2" class="cp-average">Moyenne de l'élève</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="2" class="cp-average">Moyenne de la classe</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><th class="cp-domain" rowspan="6">Questionner le monde</th><td colspan="2" class="cp-item">Espace</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-item">Temps</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-item">Vivant</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-item">Matières et Objets</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-average">Moyenne de l'élève</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="2" class="cp-average">Moyenne de la classe</td><td></td><td></td><td></td></tr>
 
-      <tr><td colspan="3"></td><td></td><td class="cp-code-label">Code</td><td></td><td class="cp-code-label">Code</td><td></td><td class="cp-code-label">Code</td></tr>
-      <tr><td colspan="3" class="cp-activity">Education Physique</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="3" class="cp-activity">Enseignement Artistique</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="3" class="cp-activity">Enseignement Moral et Civique</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="3"></td><td class="cp-code-label">Code</td><td class="cp-code-label">Code</td><td class="cp-code-label">Code</td></tr>
+      <tr><td colspan="3" class="cp-activity">Education Physique</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="3" class="cp-activity">Enseignement Artistique</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="3" class="cp-activity">Enseignement Moral et Civique</td><td></td><td></td><td></td></tr>
 
-      <tr><th class="cp-domain" rowspan="4">Langues vivantes</th><th class="cp-subdomain" rowspan="2">Malagasy</th><td class="cp-item">Ecouter et parler</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td class="cp-item">Lire et ecrire</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><th class="cp-subdomain" rowspan="2">Anglais</th><td class="cp-item">Ecouter et parler</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td class="cp-item">Lire et ecrire</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><th class="cp-domain" rowspan="4">Langues vivantes</th><th class="cp-subdomain" rowspan="2">Malagasy</th><td class="cp-item">Ecouter et parler</td><td></td><td></td><td></td></tr>
+      <tr><td class="cp-item">Lire et ecrire</td><td></td><td></td><td></td></tr>
+      <tr><th class="cp-subdomain" rowspan="2">Anglais</th><td class="cp-item">Ecouter et parler</td><td></td><td></td><td></td></tr>
+      <tr><td class="cp-item">Lire et ecrire</td><td></td><td></td><td></td></tr>
 
-      <tr><td colspan="3" class="cp-average">Moyenne générale de l'élève</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-      <tr><td colspan="3" class="cp-average">Moyenne générale de la classe</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td colspan="3" class="cp-average">Moyenne générale de l'élève</td><td></td><td></td><td></td></tr>
+      <tr><td colspan="3" class="cp-average">Moyenne générale de la classe</td><td></td><td></td><td></td></tr>
     </tbody>
   </table>
   <p class="cp-appreciation"><u>Code d'appréciation</u> <strong>A</strong> = Très bien <strong>B</strong> = Bien <strong>C</strong> = Assez bien</p>

@@ -46,3 +46,23 @@ test('le relevé CP reprend la grille du modèle et conserve les notes enregistr
   assert.match(render('b', 'Paul'), /19\.00/);
   assert.doesNotMatch(render('c', 'Zoé'), /Notes enregistrées par matière/);
 });
+
+test('fusionne les secondes colonnes des trimestres et place les codes dans les premières', () => {
+  const template = Twig.twig({ data: getDefaultTemplate('releve-cp-notes').code, autoescape: true, rethrow: true });
+  const html = template.render({
+    student: { firstName: 'Alice', lastName: 'Test', grade: 'CP', matricule: 'a' },
+    school: { name: 'Sully', logoUrl: '/assets/logo-sully.png' },
+    schoolYear: '2026-2027',
+    cpGrades: [],
+  });
+  const mainTable = html.match(/<table class="cp-table">([\s\S]*?)<\/table>/)?.[1];
+  assert.ok(mainTable);
+  const body = mainTable.match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1];
+  assert.ok(body);
+  const rows = [...body.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(([, row]) => row);
+  assert.equal(rows.length, 31);
+  assert.equal((rows[0].match(/rowspan="0"/g) ?? []).length, 3);
+
+  const codeRow = rows.find(row => row.includes('cp-code-label'));
+  assert.equal(codeRow, '<td colspan="3"></td><td class="cp-code-label">Code</td><td class="cp-code-label">Code</td><td class="cp-code-label">Code</td>');
+});
