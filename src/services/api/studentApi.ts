@@ -84,7 +84,8 @@ export const studentApi = {
   },
 
   getSiblings: async (familyId: string): Promise<Student[]> => {
-    return apiFetch<Student[]>(`/students/family/${encodeURIComponent(familyId)}`);
+    const list = await apiFetch<(Student & { hasInlinePhoto?: boolean })[]>(`/students/family/${encodeURIComponent(familyId)}`);
+    return list.map(s => (s.hasInlinePhoto ? { ...s, photoUrl: studentApi.photoUrl(s.id) } : s));
   },
 
   updateFamily: async (id: string, familyId: string | null, version: number | undefined): Promise<Student> => {

@@ -110,6 +110,7 @@ export async function initDB() {
 
     // 1b. Migrations incrémentales (colonnes ajoutées après la création initiale)
     await client.query(`ALTER TABLE students ADD COLUMN IF NOT EXISTS family_id TEXT`);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_students_family_id ON students (family_id)`);
     await client.query(`ALTER TABLE students ADD COLUMN IF NOT EXISTS nationality TEXT`);
     await client.query(`ALTER TABLE students ADD COLUMN IF NOT EXISTS birth_city TEXT`);
     await client.query(`ALTER TABLE students ADD COLUMN IF NOT EXISTS birth_country TEXT`);

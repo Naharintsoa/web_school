@@ -202,10 +202,17 @@ router.get('/:id/photo', requireAnyPermission('students:view'), async (req, res)
 router.get('/family/:familyId', requireAnyPermission('students:view'), async (req, res) => {
   try {
     const { rows } = await pool.query(
-      'SELECT * FROM students WHERE family_id = $1 ORDER BY last_name, first_name',
+      `SELECT *,
+              CASE WHEN photo_url LIKE 'data:%' THEN NULL ELSE photo_url END AS light_photo_url,
+              COALESCE(photo_url LIKE 'data:%', FALSE) AS has_inline_photo
+       FROM students WHERE family_id = $1 ORDER BY last_name, first_name`,
       [req.params.familyId]
     );
-    return res.json(rows.map(rowToStudent));
+    // Les photos inline (base64) sont servies via /students/:id/photo pour alléger la réponse
+    return res.json(rows.map(row => ({
+      ...rowToStudent({ ...row, photo_url: row.light_photo_url }),
+      hasInlinePhoto: row.has_inline_photo,
+    })));
   } catch (err) {
     console.error('Erreur récupération fratries:', err);
     return res.status(500).json({ message: 'Erreur serveur.' });
