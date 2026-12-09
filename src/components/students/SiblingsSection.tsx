@@ -7,11 +7,12 @@ import { useToast } from '../../contexts/ToastContext';
 interface SiblingsSectionProps {
   student: Student;
   allStudents: Student[];
+  candidatesLoading?: boolean;
   onStudentUpdated: (s: Student) => void;
   onOpenStudent: (s: Student) => void;
 }
 
-export function SiblingsSection({ student, allStudents, onStudentUpdated, onOpenStudent }: SiblingsSectionProps) {
+export function SiblingsSection({ student, allStudents, candidatesLoading = false, onStudentUpdated, onOpenStudent }: SiblingsSectionProps) {
   const { showToast } = useToast();
   const [siblings, setSiblings] = useState<Student[]>([]);
   const [loading, setLoading] = useState(false);
@@ -57,6 +58,7 @@ export function SiblingsSection({ student, allStudents, onStudentUpdated, onOpen
   const candidates = allStudents.filter(s => {
     if (s.id === student.id) return false;
     if (student.familyId && s.familyId === student.familyId) return false;
+    if (siblings.some(sib => sib.id === s.id)) return false;
     const name = `${s.firstName} ${s.lastName}`.toLowerCase();
     return name.includes(linkSearch.toLowerCase());
   });
@@ -199,7 +201,9 @@ export function SiblingsSection({ student, allStudents, onStudentUpdated, onOpen
                 />
               </div>
               <ul className="max-h-56 overflow-y-auto divide-y divide-slate-100">
-                {candidates.length === 0 ? (
+                {candidatesLoading ? (
+                  <li className="py-6 text-center text-xs text-slate-400">Chargement…</li>
+                ) : candidates.length === 0 ? (
                   <li className="py-6 text-center text-xs text-slate-400">Aucun résultat.</li>
                 ) : (
                   candidates.slice(0, 20).map(c => (

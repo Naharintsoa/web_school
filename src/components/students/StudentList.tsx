@@ -80,7 +80,10 @@ export function StudentList() {
   };
 
   const loadStudentsForSiblings = useCallback(
-    () => studentApi.getAll(currentYear, currentSchool),
+    async () => {
+      const list = await studentApi.getOverview(currentYear, currentSchool);
+      return list.map(s => ({ ...s, photoUrl: s.hasInlinePhoto ? studentApi.photoUrl(s.id) : s.photoUrl })) as unknown as Student[];
+    },
     [currentYear, currentSchool]
   );
 

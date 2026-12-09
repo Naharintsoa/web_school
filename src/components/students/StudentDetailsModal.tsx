@@ -401,19 +401,21 @@ export function StudentDetailsModal({ student, allStudents = [], loadAllStudents
             {activeTab === 'classe'    && <TabClasse student={current} onGenerate={setDocPreview} />}
             {activeTab === 'adresse'   && <TabAdresse student={current} onSave={p => savePartial(p)} />}
             {activeTab === 'parents'   && <TabParents student={current} onSave={p => savePartial(p)} />}
-            {activeTab === 'fratrie' && studentLoadError && (
-              <button onClick={() => setStudentLoadError(false)} className="text-indigo-600 underline">
-                Réessayer le chargement des élèves
-              </button>
-            )}
-            {activeTab === 'fratrie' && !studentLoadError && loadAllStudents && (loadingStudents || loadedStudents === null) && <p>Chargement des élèves…</p>}
-            {activeTab === 'fratrie' && !studentLoadError && (!loadAllStudents || loadedStudents !== null) && (
-              <SiblingsSection
-                student={current}
-                allStudents={loadedStudents ?? allStudents}
-                onStudentUpdated={s => { if (s.id === current.id) setCurrent(s); }}
-                onOpenStudent={s => { onEdit(s); setActiveTab('classe'); }}
-              />
+            {activeTab === 'fratrie' && (
+              <>
+                {studentLoadError && (
+                  <button onClick={() => setStudentLoadError(false)} className="text-indigo-600 underline mb-3">
+                    Réessayer le chargement des élèves à lier
+                  </button>
+                )}
+                <SiblingsSection
+                  student={current}
+                  allStudents={loadedStudents ?? allStudents}
+                  candidatesLoading={loadingStudents}
+                  onStudentUpdated={s => { if (s.id === current.id) setCurrent(s); }}
+                  onOpenStudent={s => { onEdit(s); setActiveTab('classe'); }}
+                />
+              </>
             )}
             {activeTab === 'sante'     && <TabSante />}
             {activeTab === 'photos'    && (
