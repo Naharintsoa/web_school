@@ -73,6 +73,27 @@ test('versions et archivage transactionnel : vérification des requêtes', async
       assert.equal(deletion.status, 409);
     });
 
+    await t.test('conserve le cadrage lors du passage dans une nouvelle année', async () => {
+      const crop = { zoom: 160, x: 25, y: 75 };
+      let inserted;
+      pool.query = async (sql, params) => {
+        if (sql.includes('FROM users u')) return { rows: [user] };
+        if (sql.startsWith('SELECT * FROM students')) return { rows: [{
+          id: 's1', first_name: 'Test', last_name: 'Élève', grade: 'CP', badge_photo_crop: crop,
+        }] };
+        if (sql.startsWith('SELECT id FROM students')) return { rows: [] };
+        if (sql.trim().startsWith('INSERT INTO students')) { inserted = params; return { rows: [] }; }
+        throw new Error(`Unexpected query: ${sql}`);
+      };
+      const response = await fetch(`${base}/students/promote`, {
+        method: 'POST', headers,
+        body: JSON.stringify({ fromYear: '2025-2026', toYear: '2026-2027', decisions: [{ studentId: 's1', decision: 'promoted' }] }),
+      });
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).promoted, 1);
+      assert.deepEqual(inserted.at(-1), crop);
+    });
+
     await t.test('archive les notes et supprime l’élève dans la même transaction', async () => {
       const calls = [];
       const student = { id: 's1', version: 3, first_name: 'Test', last_name: 'Élève', parent_info: {} };
@@ -121,7 +142,8 @@ test('versions et archivage transactionnel : vérification des requêtes', async
     await t.test('restaure la fiche et ses notes avant de retirer l’archive', async () => {
       const calls = [];
       const saved = {
-        student: { id: 's1', version: 3, firstName: 'Test', lastName: 'Élève', parentInfo: {} },
+        student: { id: 's1', version: 3, firstName: 'Test', lastName: 'Élève', parentInfo: {},
+          badgePhotoCrop: { zoom: 150, x: 30, y: 80 } },
         grade_rows: [{ id: 'g1', student_id: 's1', subject_id: 'math', subject_name: 'Math',
           term: 1, score: 12, coefficient: 1, version: 2 }],
       };
@@ -138,6 +160,8 @@ test('versions et archivage transactionnel : vérification des requêtes', async
       const response = await fetch(`${base}/archive/s1/restore`, { method: 'POST', headers });
       assert.equal(response.status, 200);
       assert.equal((await response.json()).version, 4);
+      assert.deepEqual(JSON.parse(calls.find(call => call.sql.startsWith('INSERT INTO students')).params.at(-1)),
+        saved.student.badgePhotoCrop);
       assert.equal(calls.find(call => call.sql.startsWith('INSERT INTO grades')).params.at(-1), 3);
       assert.equal(calls.at(-1).sql, 'COMMIT');
       assert.ok(calls.findIndex(call => call.sql.startsWith('INSERT INTO grades')) <

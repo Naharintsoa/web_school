@@ -89,14 +89,15 @@ router.post('/:studentId/restore', requireAnyPermission('archive:manage'), requi
       `INSERT INTO students
        (id,student_number,matricule,first_name,last_name,common_name,date_of_birth,gender,
         nationality,birth_city,birth_country,grade,cycle,photo_url,iss_number,exit_date,status,
-        family_id,parent_info,enrollment_date,school_year,school,version)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
+        family_id,parent_info,enrollment_date,school_year,school,version,badge_photo_crop)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
        RETURNING *`,
       [s.id, s.studentNumber ?? null, s.matricule ?? null, s.firstName, s.lastName, s.commonName ?? null,
         s.dateOfBirth ?? null, s.gender ?? null, s.nationality ?? null, s.birthCity ?? null, s.birthCountry ?? null,
         s.grade ?? null, s.cycle ?? null, s.photoUrl ?? null, s.issNumber ?? null, s.exitDate ?? null,
         s.status ?? 'actif', s.familyId ?? null, JSON.stringify(s.parentInfo ?? {}), s.enrollmentDate ?? null,
-        s.schoolYear ?? null, s.school ?? 'sully', (Number.isSafeInteger(s.version) ? s.version : 1) + 1]
+        s.schoolYear ?? null, s.school ?? 'sully', (Number.isSafeInteger(s.version) ? s.version : 1) + 1,
+        s.badgePhotoCrop ? JSON.stringify(s.badgePhotoCrop) : null]
     );
     for (const grade of archive.grade_rows) {
       if (grade.student_id !== s.id) throw new Error('Note archivée associée à un autre élève.');

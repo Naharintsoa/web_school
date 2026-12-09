@@ -83,6 +83,14 @@ test('migrations et opérations API sur PostgreSQL isolé', { skip: !databaseUrl
       assert.equal(staleAdmin.status, 409);
       const latest = await fetch(`${base}/students/${student.id}`, { headers: teacher });
       assert.equal((await latest.json()).firstName, 'Modifié');
+
+      const crop = { zoom: 175, x: 35, y: 80 };
+      const cropResponse = await fetch(`${base}/students/${student.id}/badge-crop`, json(admin, 'PATCH', { version: student.version, crop }));
+      assert.equal(cropResponse.status, 200);
+      student = { ...student, ...(await cropResponse.json()) };
+      await initDB();
+      const cropRead = await fetch(`${base}/students/badge-crops?ids=${student.id}`, { headers: teacher });
+      assert.deepEqual((await cropRead.json())[0].badgePhotoCrop, crop);
     });
 
     await t.test('notes et archivage conservent les données et refusent les versions périmées', async () => {
@@ -117,6 +125,8 @@ test('migrations et opérations API sur PostgreSQL isolé', { skip: !databaseUrl
       const restored = await fetch(`${base}/archive/${student.id}/restore`, { method: 'POST', headers: admin });
       assert.equal(restored.status, 200);
       assert.equal((await restored.json()).firstName, 'Modifié');
+      const restoredCrop = await fetch(`${base}/students/badge-crops?ids=${student.id}`, { headers: teacher });
+      assert.deepEqual((await restoredCrop.json())[0].badgePhotoCrop, student.badgePhotoCrop);
       const restoredGrades = await fetch(`${base}/grades/student/${student.id}`, { headers: teacher });
       const grades = await restoredGrades.json();
       assert.equal(grades.length, 1);

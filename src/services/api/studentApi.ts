@@ -1,5 +1,13 @@
 import { apiFetch } from './client';
 import type { Student } from '../../types';
+import type { BadgePhotoCrop } from '../../types/student';
+
+export interface BadgePhotoRecord {
+  id: string;
+  version: number;
+  photoUrl: string | null;
+  badgePhotoCrop: BadgePhotoCrop | null;
+}
 
 export interface StudentOverview {
   id: string;
@@ -17,6 +25,15 @@ export interface StudentOverview {
 }
 
 export const studentApi = {
+  getBadgePhotos: (ids: string[]): Promise<BadgePhotoRecord[]> =>
+    apiFetch(`/students/badge-crops?${new URLSearchParams({ ids: ids.join(',') })}`, { cache: 'no-store' }),
+
+  saveBadgeCrop: (id: string, version: number, crop: BadgePhotoCrop): Promise<Pick<BadgePhotoRecord, 'version' | 'badgePhotoCrop'>> =>
+    apiFetch(`/students/${encodeURIComponent(id)}/badge-crop`, {
+      method: 'PATCH',
+      body: JSON.stringify({ version, crop }),
+    }),
+
   getAll: async (year?: string, school?: string, grade?: string): Promise<Student[]> => {
     const params = new URLSearchParams();
     if (year)   params.set('year',   year);

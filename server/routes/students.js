@@ -26,6 +26,7 @@ export function rowToStudent(row) {
     grade: row.grade,
     cycle: row.cycle,
     photoUrl: row.photo_url,
+    badgePhotoCrop: row.badge_photo_crop ?? null,
     issNumber: row.iss_number,
     exitDate: row.exit_date ?? undefined,
     status: row.status ?? 'actif',
@@ -152,6 +153,27 @@ router.get('/overview', requireAnyPermission('students:view'), async (req, res) 
   }
 });
 
+router.get('/badge-crops', requireAnyPermission('students:view'), async (req, res) => {
+  const ids = typeof req.query.ids === 'string' ? req.query.ids.split(',') : [];
+  if (!ids.length || ids.length > 1000 || ids.some(id => !id || id.length > 200) || new Set(ids).size !== ids.length) {
+    return res.status(400).json({ message: 'Sélection d’élèves invalide.' });
+  }
+  try {
+    const { rows } = await pool.query(
+      'SELECT id, version, photo_url, badge_photo_crop FROM students WHERE id = ANY($1::text[])',
+      [ids]
+    );
+    if (rows.length !== ids.length) return res.status(404).json({ message: 'Un élève sélectionné est introuvable. Rechargez la liste.' });
+    res.set('Cache-Control', 'private, no-store');
+    return res.json(rows.map(row => ({
+      id: row.id, version: row.version, photoUrl: row.photo_url, badgePhotoCrop: row.badge_photo_crop,
+    })));
+  } catch (err) {
+    console.error('Erreur récupération cadrages badges:', err);
+    return res.status(500).json({ message: 'Erreur serveur.' });
+  }
+});
+
 router.get('/:id/photo', requireAnyPermission('students:view'), async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT photo_url FROM students WHERE id = $1', [req.params.id]);
@@ -238,6 +260,29 @@ router.put('/:id', requireAnyPermission('students:edit'), async (req, res) => {
     return res.json(rowToStudent(rows[0]));
   } catch (err) {
     console.error('Erreur mise à jour élève:', err);
+    return res.status(500).json({ message: 'Erreur serveur.' });
+  }
+});
+
+router.patch('/:id/badge-crop', requireAnyPermission('students:edit'), async (req, res) => {
+  const { version, crop } = req.body;
+  if (!Number.isSafeInteger(version) || version < 1) {
+    return res.status(428).json({ message: 'Version de la fiche requise. Rechargez la fiche avant de modifier.' });
+  }
+  if (!crop || !Number.isInteger(crop.zoom) || crop.zoom < 100 || crop.zoom > 300 ||
+      !Number.isInteger(crop.x) || crop.x < 0 || crop.x > 100 ||
+      !Number.isInteger(crop.y) || crop.y < 0 || crop.y > 100) {
+    return res.status(400).json({ message: 'Cadrage invalide.' });
+  }
+  try {
+    const { rows } = await pool.query(
+      'UPDATE students SET badge_photo_crop = $1 WHERE id = $2 AND version = $3 RETURNING version, badge_photo_crop',
+      [JSON.stringify({ zoom: crop.zoom, x: crop.x, y: crop.y }), req.params.id, version]
+    );
+    if (!rows.length) return res.status(409).json({ message: 'La fiche a été modifiée ou supprimée. Fermez puis rechargez l’aperçu.' });
+    return res.json({ version: rows[0].version, badgePhotoCrop: rows[0].badge_photo_crop });
+  } catch (err) {
+    console.error('Erreur enregistrement cadrage badge:', err);
     return res.status(500).json({ message: 'Erreur serveur.' });
   }
 });
@@ -395,14 +440,14 @@ router.post('/promote', requireAnyPermission('students:create'), async (req, res
         `INSERT INTO students
           (id,student_number,matricule,first_name,last_name,common_name,date_of_birth,
            gender,nationality,birth_city,birth_country,grade,cycle,photo_url,iss_number,
-           exit_date,status,family_id,parent_info,enrollment_date,school_year)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
+           exit_date,status,family_id,parent_info,enrollment_date,school_year,badge_photo_crop)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
         [
           newId, s.student_number, s.matricule, s.first_name, s.last_name, s.common_name,
           s.date_of_birth, s.gender, s.nationality, s.birth_city, s.birth_country,
           newGrade, newCycle, s.photo_url, s.iss_number,
           null, 'actif', s.family_id,
-          s.parent_info, s.enrollment_date, toYear,
+          s.parent_info, s.enrollment_date, toYear, s.badge_photo_crop,
         ]
       );
 

@@ -35,6 +35,12 @@ export interface ParentInfo {
   address: string;
 }
 
+export interface BadgePhotoCrop {
+  zoom: number;
+  x: number;
+  y: number;
+}
+
 export interface Student {
   id: string;
   version?: number;
@@ -51,6 +57,7 @@ export interface Student {
   grade: ClassLevel;
   cycle: Cycle;
   photoUrl?: string;
+  badgePhotoCrop?: BadgePhotoCrop | null;
   issNumber?: string;
   exitDate?: string;
   status?: string;

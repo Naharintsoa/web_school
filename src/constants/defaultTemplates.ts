@@ -150,7 +150,7 @@ const BADGE_DEFAULT = `<!DOCTYPE html>
     color: #555;
     text-align: center;
   }
-  .badge-photo img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+  .badge-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
   .badge-initials { padding: 2mm; font-weight: bold; }
   .blue { color: #1d4ed8; font-weight: bold; }
   @media print { .badge-item { break-inside: avoid; } }

@@ -5,6 +5,7 @@ import type { ClassPrintChoice } from './classPrintOptions';
 import { CoverPrintPreview } from './CoverPrintPreview';
 import { TemplatePrintPreview } from './TemplatePrintPreview';
 import { DocumentStudentInfo } from './DocumentStudentInfo';
+import { BadgePreview } from '../../badges/BadgePreview';
 
 interface MultiplePrintPanelProps {
   grade: string;
@@ -53,8 +54,11 @@ export function MultiplePrintPanel({ grade, schoolYear, students, choices, onClo
       return <TemplatePrintPreview templateId="releve-cp-notes"
         students={selectedStudents} schoolYear={schoolYear} onClose={() => setPreview(false)} />;
     }
-    if (choice.id === 'badge' || choice.id === 'identity') {
-      return <TemplatePrintPreview templateId={choice.id === 'badge' ? 'badge' : 'certificat-identite'}
+    if (choice.id === 'badge') {
+      return <BadgePreview students={selectedStudents} onClose={() => setPreview(false)} />;
+    }
+    if (choice.id === 'identity') {
+      return <TemplatePrintPreview templateId="certificat-identite"
         students={selectedStudents} schoolYear={schoolYear} onClose={() => setPreview(false)} />;
     }
     if (choice.id === 'reforestation-cover') {

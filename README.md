@@ -78,6 +78,13 @@ Les modèles personnalisés sont conservés en base lors du redémarrage ; utili
 Réinitialiser dans Templates pour retrouver le modèle par défaut.
 L'aperçu des modèles n'exécute pas de scripts et bloque les images externes ;
 il signale les images indisponibles et les documents trop grands pour une case.
+Dans l'aperçu des badges, choisissez un élève puis réglez zoom et cadrage
+horizontal/vertical. Enregistrez avant de changer d'élève ou d'imprimer.
+Les cadrages sont conservés en base par élève, y compris lors de la promotion
+et de la restauration d'une archive ; leur modification exige `students:edit`.
+Un modèle de badge personnalisé doit placer la photo dans `.badge-photo`
+avec une balise `img` pour que le cadrage fonctionne. Le même aperçu sert
+à l'impression ou à l'enregistrement en PDF.
 Tester les options par classe avec
 `node --experimental-strip-types --test server\tests\class-print-options.test.js`.
 
@@ -87,7 +94,8 @@ Au démarrage, le serveur applique automatiquement les migrations dans une
 transaction : `002_student_versions.sql` et `003_grade_versions.sql` ajoutent
 des versions aux élèves et aux notes ; `004_archive_grades.sql` conserve les
 notes des nouvelles archives ; `005_exam_documents.sql` crée le stockage
-PostgreSQL des sujets d'examen. Les notes déjà absentes d'anciennes archives
+PostgreSQL des sujets d'examen ; `006_badge_photo_crop.sql` ajoute les cadrages
+des photos de badges. Les notes déjà absentes d'anciennes archives
 ne peuvent pas être reconstituées automatiquement.
 
 Les modifications et suppressions de fiches élèves, notes et sujets exigent

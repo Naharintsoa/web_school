@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Printer, X } from 'lucide-react';
 import twigUrl from 'twig/twig.min.js?url';
 import { getDefaultTemplate } from '../../../constants/defaultTemplates';
@@ -7,6 +7,8 @@ import { useSchool } from '../../../contexts/SchoolContext';
 import type { Student } from '../../../types/student';
 import type { StudentOverview } from '../../../services/api/studentApi';
 import { getBilanTemplateContext } from '../../bilan/bilanTemplateContext';
+import { applyBadgePhotoCrop, DEFAULT_BADGE_CROP } from '../../badges/badgePhotoCrop';
+import type { BadgePhotoCrop } from '../../../types/student';
 
 type DocumentStudent = Student | StudentOverview;
 
@@ -56,9 +58,15 @@ interface TemplatePrintPreviewProps {
   schoolYear: string;
   onClose: () => void;
   autoPrint?: boolean;
+  badgeCrops?: Record<string, BadgePhotoCrop>;
+  badgeControls?: ReactNode;
+  canPrint?: boolean;
+  onBadgeFrameStatus?: (supported: boolean) => void;
+  selectedBadgeId?: string;
 }
 
-export function TemplatePrintPreview({ templateId, students, schoolYear, onClose, autoPrint = false }: TemplatePrintPreviewProps) {
+export function TemplatePrintPreview({ templateId, students, schoolYear, onClose, autoPrint = false,
+  badgeCrops, badgeControls, canPrint = true, onBadgeFrameStatus, selectedBadgeId }: TemplatePrintPreviewProps) {
   const { currentSchool } = useSchool();
   const [content, setContent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -68,8 +76,33 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
   const frame = useRef<HTMLIFrameElement>(null);
   const autoPrintStarted = useRef(false);
 
+  const updateBadgePhotos = useCallback(() => {
+    if (templateId !== 'badge' || !badgeCrops || !frame.current?.contentDocument) return;
+    const cells = frame.current.contentDocument.querySelectorAll('.print-cell');
+    let supported = true;
+    students.forEach((student, index) => {
+      if (student.photoUrl && (!cells[index] || !applyBadgePhotoCrop(cells[index], badgeCrops[student.id] ?? DEFAULT_BADGE_CROP))) {
+        supported = false;
+      }
+    });
+    onBadgeFrameStatus?.(supported);
+  }, [templateId, badgeCrops, students, onBadgeFrameStatus]);
+
+  useEffect(() => {
+    if (ready) updateBadgePhotos();
+  }, [ready, updateBadgePhotos]);
+
+  useEffect(() => {
+    if (!ready || !selectedBadgeId) return;
+    const index = students.findIndex(student => student.id === selectedBadgeId);
+    frame.current?.contentDocument?.querySelectorAll('.print-cell')[index]?.scrollIntoView({ block: 'center' });
+  }, [ready, selectedBadgeId, students]);
+
   useEffect(() => {
     let active = true;
+    setReady(false);
+    setContent(null);
+    setError(null);
     async function prepare() {
       const isBadge = templateId === 'badge';
       const isCpReport = templateId === 'releve-cp-notes';
@@ -151,12 +184,13 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
           <p className="text-xs text-slate-500">{students.length} élève(s)</p>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" disabled={!ready || !!error || (templateId === 'releve-cp-notes' && layoutWarning)} onClick={() => frame.current?.contentWindow?.print()}
+          <button type="button" disabled={!ready || !!error || !canPrint || (templateId === 'releve-cp-notes' && layoutWarning)} onClick={() => frame.current?.contentWindow?.print()}
             className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white disabled:opacity-40">
             <Printer size={16} /> Imprimer
           </button>
           <button type="button" onClick={onClose} aria-label="Fermer l'aperçu" className="p-2 text-slate-600"><X size={20} /></button>
         </div>
+        {badgeControls}
       </div>
       {imageWarning && (
         <p role="alert" className="bg-amber-50 px-4 py-2 text-sm text-amber-800">
@@ -171,6 +205,7 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
       {error ? <p role="alert" className="p-6 text-rose-700">Erreur : {error}</p> :
         content ? <iframe ref={frame} title="Aperçu des documents" srcDoc={content} sandbox="allow-same-origin allow-modals"
           onLoad={() => {
+            updateBadgePhotos();
             const images = frame.current?.contentDocument?.querySelectorAll('img');
             setImageWarning(images ? Array.from(images).some(image => !image.complete || image.naturalWidth === 0) : false);
             const cells = frame.current?.contentDocument?.querySelectorAll('.print-cell');
