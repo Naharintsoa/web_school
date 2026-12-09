@@ -93,6 +93,20 @@ test('authentification et erreurs de base de données', async t => {
       assert.equal((await response.json()).code, code);
     });
 
+    await t.test('autorise la lecture du bilan aux utilisateurs des notes ou des classes uniquement', async () => {
+      for (const permission of ['grades:view', 'classes:view']) {
+        pool.query = async (sql, params) => {
+          if (sql.includes('FROM users u')) return { rows: [{ ...activeUser, permissions: [permission] }] };
+          return { rows: [{ id: params[0], code: 'bilan' }] };
+        };
+        assert.equal((await fetch(`${base}/templates/bilan-acquis`, { headers })).status, 200);
+        assert.equal((await fetch(`${base}/templates/badge`, { headers })).status, 403);
+        assert.equal((await fetch(`${base}/templates/bilan-acquis`, {
+          method: 'PUT', headers, body: JSON.stringify({ code: 'test' }),
+        })).status, 403);
+      }
+    });
+
     await t.test('refuse un compte désactivé', async () => {
       pool.query = async () => ({ rows: [{ ...activeUser, is_active: false }] });
       const response = await fetch(`${base}/session`, { headers });

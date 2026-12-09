@@ -41,6 +41,14 @@ export function MultiplePrintPanel({ grade, schoolYear, students, choices, onClo
   }
 
   if (preview && choice && selectedStudents.length > 0) {
+    if (choice.id === 'bilan-cover' || choice.id === 'bilan-complete-cover') {
+      return <TemplatePrintPreview templateId="bilan-acquis"
+        students={selectedStudents} schoolYear={schoolYear} onClose={() => setPreview(false)} />;
+    }
+    if (choice.id === 'cp-cover') {
+      return <TemplatePrintPreview templateId="releve-cp-couverture"
+        students={selectedStudents} schoolYear={schoolYear} onClose={() => setPreview(false)} />;
+    }
     if (choice.id === 'grades-cover' && grade === 'CP') {
       return <TemplatePrintPreview templateId="releve-cp-notes"
         students={selectedStudents} schoolYear={schoolYear} onClose={() => setPreview(false)} />;

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import Twig from 'twig';
 import { getClassPrintOptions } from '../../src/components/classes/documents/classPrintOptions.ts';
 import { getDefaultTemplate } from '../../src/constants/defaultTemplates.ts';
+import { getBilanTemplateContext } from '../../src/components/bilan/bilanTemplateContext.ts';
 
 test('propose les impressions vérifiées pour chaque classe et année Sully', () => {
   for (const year of ['2024-2025', '2025-2026', '2026-2027']) {
@@ -12,8 +13,8 @@ test('propose les impressions vérifiées pour chaque classe et année Sully', (
     }
     for (const grade of ['CP', 'CE1', 'CE2', 'CM1', 'CM2']) {
       assert.deepEqual(getClassPrintOptions('sully', year, grade).map(o => o.id),
-        ['badge', 'identity', 'bilan-cover', 'bilan-complete-cover', 'grades-cover']);
-      assert.match(getClassPrintOptions('sully', year, grade).at(-1).label, new RegExp(grade));
+        ['badge', 'identity', 'bilan-cover', 'bilan-complete-cover', 'grades-cover', ...(grade === 'CP' ? ['cp-cover'] : [])]);
+      assert.match(getClassPrintOptions('sully', year, grade).find(o => o.id === 'grades-cover').label, new RegExp(grade));
     }
     for (const grade of ['6EME', '5EME', '4EME', '3EME']) {
       assert.deepEqual(getClassPrintOptions('sully', year, grade).map(o => o.id),
@@ -21,6 +22,27 @@ test('propose les impressions vérifiées pour chaque classe et année Sully', (
       assert.equal(getClassPrintOptions('sully', year, grade).at(-1).label, 'Certificat de reboisement');
     }
   }
+});
+
+test('le bilan Twig personnalise chaque couverture et conserve la grille scolaire', () => {
+  const template = Twig.twig({ data: getDefaultTemplate('bilan-acquis').code, autoescape: true, rethrow: true });
+  const render = student => template.render({
+    student,
+    bilan: getBilanTemplateContext(student),
+    school: { logoUrl: '/assets/logo-sully.png' },
+    schoolYear: '2026-2027',
+  });
+  const first = render({ firstName: 'Alice <Test>', lastName: 'Rakoto', dateOfBirth: '2012-05-12', birthCity: 'Paris <ville>', grade: 'CP' });
+  const second = render({ firstName: 'Paul', lastName: 'Autre', dateOfBirth: '', grade: 'CM1' });
+  assert.match(first, /RAKOTO ALICE &lt;TEST&gt;/);
+  assert.match(first, /12\/05\/2012/);
+  assert.match(first, /Paris &lt;ville&gt;/);
+  assert.match(first, /class="bilan-class current">[\s\S]*?class="bilan-class-name">CP<\/div>[\s\S]*?2026-2027/);
+  assert.match(first, /Cycle 4/);
+  assert.match(second, /AUTRE PAUL/);
+  assert.doesNotMatch(second, /RAKOTO|<span class="bilan-city">/);
+  assert.match(second, /class="bilan-class current">[\s\S]*?class="bilan-class-name">CM1<\/div>/);
+  assert.match(second, /class="bilan-student-value">—/);
 });
 
 test('le badge affiche le logo, les informations de l’élève et l’année scolaire', () => {

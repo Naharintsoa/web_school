@@ -10,6 +10,8 @@ import { pool } from '../db.js';
 import { requireAuth, requireAnyPermission } from '../middleware/auth.js';
 
 const router = express.Router();
+const readTemplate = requireAnyPermission('documents:generate', 'bulletin:view', 'settings:view', 'admin:settings');
+const readBilanTemplate = requireAnyPermission('documents:generate', 'bulletin:view', 'settings:view', 'admin:settings', 'grades:view', 'classes:view');
 
 // ─── Liste tous les templates ─────────────────────────────────────────────────
 router.get('/', requireAuth, requireAnyPermission('documents:generate', 'bulletin:view', 'settings:view', 'admin:settings'), async (req, res) => {
@@ -25,7 +27,8 @@ router.get('/', requireAuth, requireAnyPermission('documents:generate', 'bulleti
 });
 
 // ─── Récupère un template ─────────────────────────────────────────────────────
-router.get('/:id', requireAuth, requireAnyPermission('documents:generate', 'bulletin:view', 'settings:view', 'admin:settings'), async (req, res) => {
+router.get('/:id', requireAuth, (req, res, next) =>
+  (req.params.id === 'bilan-acquis' ? readBilanTemplate : readTemplate)(req, res, next), async (req, res) => {
   res.set('Cache-Control', 'no-store');
   try {
     const { rows } = await pool.query(

@@ -1,7 +1,6 @@
 import { createPortal } from 'react-dom';
 import { Printer, X } from 'lucide-react';
 import type { Student } from '../../../types/student';
-import { BilanCouverture } from '../../bilan/BilanCouverture';
 import type { ClassPrintChoice } from './classPrintOptions';
 
 interface CoverPrintPreviewProps {
@@ -12,7 +11,6 @@ interface CoverPrintPreviewProps {
 }
 
 export function CoverPrintPreview({ choice, students, schoolYear, onClose }: CoverPrintPreviewProps) {
-  const isBilan = choice.id === 'bilan-cover' || choice.id === 'bilan-complete-cover';
   return createPortal(
     <div className="class-cover-preview fixed inset-0 z-[70] bg-slate-100 flex flex-col">
       <div className="class-cover-toolbar flex items-center justify-between gap-3 bg-white border-b px-4 py-3">
@@ -30,7 +28,6 @@ export function CoverPrintPreview({ choice, students, schoolYear, onClose }: Cov
       <div className="class-cover-pages flex-1 overflow-auto p-4">
         {students.map(student => (
           <div className="class-cover-page" key={student.id}>
-            {isBilan ? <BilanCouverture student={student} schoolYear={schoolYear} /> :
               <div className="class-cover-original">
                 <h1>Collège privé Sully</h1>
                 <p>Année scolaire {schoolYear}</p>
@@ -42,7 +39,7 @@ export function CoverPrintPreview({ choice, students, schoolYear, onClose }: Cov
                   <dt>Matricule</dt><dd>{student.matricule || '—'}</dd>
                 </dl>
                 <p className="class-cover-note">Couverture à compléter</p>
-              </div>}
+              </div>
           </div>
         ))}
       </div>

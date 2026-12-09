@@ -79,17 +79,22 @@ test('initialisation des matières', async t => {
     });
 
     await t.test('initialise le modèle CP sans écraser un modèle personnalisé', async () => {
-      const db = fakeDatabase([], false, false, [{ id: 'releve-cp-couverture', code: 'modèle personnalisé' }]);
+      const db = fakeDatabase([], false, false, [
+        { id: 'releve-cp-couverture', code: 'modèle personnalisé' },
+        { id: 'bilan-acquis', code: 'bilan personnalisé' },
+      ]);
       pool.connect = async () => db;
       await initDB();
       await initDB();
       assert.equal(db.templates.find(template => template.id === 'releve-cp-couverture').code, 'modèle personnalisé');
+      assert.equal(db.templates.find(template => template.id === 'bilan-acquis').code, 'bilan personnalisé');
       const emptyDb = fakeDatabase([]);
       pool.connect = async () => emptyDb;
       await initDB();
       assert.ok(emptyDb.templates.some(template => template.id === 'releve-cp-couverture'));
       assert.ok(emptyDb.templates.some(template => template.id === 'releve-cp-notes'));
       assert.ok(emptyDb.templates.some(template => template.id === 'certificat-reboisement'));
+      assert.ok(emptyDb.templates.some(template => template.id === 'bilan-acquis'));
     });
 
     await t.test('annule l’initialisation en présence de doublons', async () => {

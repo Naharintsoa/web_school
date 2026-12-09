@@ -2,14 +2,13 @@
  * BilanPage — sélecteur de classe (CP→CM2) + liste des élèves + impression.
  */
 import { useEffect, useState, useCallback } from 'react';
-import { createPortal } from 'react-dom';
 import { Printer, Users, ChevronRight } from 'lucide-react';
 import { studentApi } from '../../services/api';
 import type { StudentOverview } from '../../services/api/studentApi';
 import { useSchoolYear } from '../../contexts/SchoolYearContext';
 import { useSchool, SCHOOLS } from '../../contexts/SchoolContext';
 import { BILAN_CLASSES, BILAN_CLASSES_ANNEXE } from './bilanData';
-import { BilanCouverture } from './BilanCouverture';
+import { TemplatePrintPreview } from '../classes/documents/TemplatePrintPreview';
 
 export function BilanPage() {
   const { currentYear } = useSchoolYear();
@@ -42,16 +41,6 @@ export function BilanPage() {
     return () => { cancelled = true; };
   }, [selectedClass, currentYear, currentSchool]);
 
-  // Quand printing passe à true, React re-rend le contenu puis on déclenche l'impression
-  useEffect(() => {
-    if (!printing) return;
-    const timer = setTimeout(() => {
-      window.print();
-      setPrinting(false);
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [printing]);
-
   const toggleAll = () => {
     if (selectedIds.size === students.length) {
       setSelectedIds(new Set());
@@ -72,33 +61,10 @@ export function BilanPage() {
 
   const selectedStudents = students.filter(s => selectedIds.has(s.id));
 
-  // ── Mode impression : portal directement dans body, hors Layout ──
   if (printing) {
-    return createPortal(
-      <div className="bilan-portal">
-        {selectedStudents.map(s => (
-          <BilanCouverture key={s.id} student={s} schoolYear={currentYear} />
-        ))}
-        <style>{`
-          .bilan-portal {
-            position: fixed;
-            top: -99999px;
-            left: 0;
-          }
-          @media print {
-            body > *:not(.bilan-portal) { display: none !important; }
-            .bilan-portal {
-              position: static !important;
-              display: block !important;
-            }
-            body, html { margin: 0; padding: 0; background: white; }
-            @page { size: A4 portrait; margin: 0; }
-            .bilan-page { page-break-after: always; break-after: page; }
-            .bilan-page:last-child { page-break-after: avoid; break-after: avoid; }
-          }
-        `}</style>
-      </div>,
-      document.body
+    return (
+      <TemplatePrintPreview templateId="bilan-acquis" students={selectedStudents}
+        schoolYear={currentYear} autoPrint onClose={() => setPrinting(false)} />
     );
   }
 

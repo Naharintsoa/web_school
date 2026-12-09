@@ -318,6 +318,11 @@ export async function initDB() {
     await client.query(`ALTER TABLE document_templates ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`);
     const DEFAULT_TEMPLATE_SEEDS = [
       {
+        id: 'bilan-acquis',
+        name: 'Bilan des acquis scolaires — couverture',
+        description: 'Couverture individuelle et parcours scolaire',
+      },
+      {
         id: 'badge',
         name: 'Badge',
         description: 'Badge élève avec photo, matricule et classe',

@@ -7,6 +7,7 @@ export type ClassPrintOption =
   | 'bilan-cover'
   | 'bilan-complete-cover'
   | 'grades-cover'
+  | 'cp-cover'
   | 'reforestation-cover';
 
 export interface ClassPrintChoice {
@@ -35,7 +36,9 @@ export function getClassPrintOptions(school: SchoolId, year: string, grade: Clas
     return [...COMMON, { id: 'maternal-cover', label: 'Livret scolaire école maternelle (couverture)' }];
   }
   if (PRIMAIRE.has(grade)) {
-    return [...COMMON, ...BILAN, { id: 'grades-cover', label: `Relevé de notes ${grade} (couverture)` }];
+    return [...COMMON, ...BILAN,
+      { id: 'grades-cover', label: grade === 'CP' ? 'Relevé de notes CP (grille)' : `Relevé de notes ${grade} (couverture)` },
+      ...(grade === 'CP' ? [{ id: 'cp-cover' as const, label: 'Relevé de notes CP (couverture simplifiée)' }] : [])];
   }
   if (COLLEGE.has(grade)) {
     return [...COMMON, ...BILAN, { id: 'reforestation-cover', label: 'Certificat de reboisement' }];

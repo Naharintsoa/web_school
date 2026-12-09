@@ -13,6 +13,7 @@ import twigScript from 'twig/twig.min.js?raw';
 import { DEFAULT_TEMPLATES, getDefaultTemplate } from '../../constants/defaultTemplates';
 import { templateService } from '../../services/templateService';
 import type { TemplateDetail } from '../../services/templateService';
+import { getBilanTemplateContext } from '../bilan/bilanTemplateContext';
 
 // ─── Données de prévisualisation fictives ─────────────────────────────────────
 
@@ -48,11 +49,10 @@ function buildIframeContent(code: string, twig: string, templateId: string): str
   const escapedCode = JSON.stringify(code);
   const context = {
     ...MOCK_CONTEXT,
+    school: { name: 'Collège Sully', logoUrl: '/assets/logo-sully.png' },
+    bilan: getBilanTemplateContext({ ...MOCK_CONTEXT.student, dateOfBirth: '2012-05-12' }),
     ...(templateId === 'releve-cp-couverture'
       ? { student: { ...MOCK_CONTEXT.student, grade: 'CP' } }
-      : {}),
-    ...(templateId === 'badge' || templateId === 'releve-cp-couverture'
-      ? { school: { name: 'Collège Sully', logoUrl: '/assets/logo-sully.png' } }
       : {}),
   };
   const escapedCtx  = JSON.stringify(context);
@@ -63,7 +63,7 @@ function buildIframeContent(code: string, twig: string, templateId: string): str
 <script>${twig}<\/script>
 <script>
 try {
-  var tpl = Twig.twig({ data: ${escapedCode}, rethrow: true });
+  var tpl = Twig.twig({ data: ${escapedCode}, autoescape: true, rethrow: true });
   var rendered = tpl.render(${escapedCtx});
   document.open(); document.write(rendered); document.close();
 } catch (e) {
@@ -83,8 +83,6 @@ interface TemplateListProps {
   onSelect: (id: string) => void;
 }
 
-const EDITABLE_TEMPLATES = DEFAULT_TEMPLATES.filter(tpl => tpl.id !== 'releve-cp-notes');
-
 function TemplateList({ selectedId, onSelect }: TemplateListProps) {
   return (
     <div className="w-64 flex-shrink-0 border-r border-slate-200 bg-slate-50 flex flex-col">
@@ -92,7 +90,7 @@ function TemplateList({ selectedId, onSelect }: TemplateListProps) {
         <h2 className="text-sm font-semibold text-slate-700 uppercase tracking-wide">Templates</h2>
       </div>
       <nav className="flex-1 overflow-y-auto py-2">
-        {EDITABLE_TEMPLATES.map((tpl) => {
+        {DEFAULT_TEMPLATES.map((tpl) => {
           const isActive = selectedId === tpl.id;
           return (
             <button
@@ -256,7 +254,10 @@ function EditorPanel({ template, onSaved }: EditorPanelProps) {
               {[
                 '{{ student.firstName }}', '{{ student.lastName }}', '{{ student.matricule }}',
                 '{{ student.grade }}', '{{ student.dateOfBirth }}', '{{ student.photoUrl }}',
-                '{{ student.issNumber }}', '{{ schoolYear }}', '{{ today }}',
+                '{{ student.issNumber }}', '{{ school.name }}', '{{ school.logoUrl }}', '{{ schoolYear }}', '{{ today }}',
+                ...(template.id === 'bilan-acquis'
+                  ? ['{{ student.birthCity }}', '{{ bilan.fullName }}', '{{ bilan.dateOfBirth }}', '{% for cycle in bilan.careerGrid %}']
+                  : []),
               ].map((v) => (
                 <code key={v} className="bg-amber-100 px-1 rounded mr-1">{v}</code>
               ))}

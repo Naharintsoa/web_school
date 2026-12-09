@@ -5,14 +5,19 @@ import { getDefaultTemplate } from '../../../constants/defaultTemplates';
 import { templateService } from '../../../services/templateService';
 import { useSchool } from '../../../contexts/SchoolContext';
 import type { Student } from '../../../types/student';
+import type { StudentOverview } from '../../../services/api/studentApi';
+import { getBilanTemplateContext } from '../../bilan/bilanTemplateContext';
+
+type DocumentStudent = Student | StudentOverview;
 
 interface TwigRenderer {
   twig(options: { data: string; autoescape: boolean; rethrow: boolean }): {
     render(context: {
-      student: Student;
+      student: DocumentStudent;
       schoolYear: string;
       today: string;
       school?: { name: string; logoUrl: string };
+      bilan: ReturnType<typeof getBilanTemplateContext>;
     }): string;
   };
 }
@@ -46,8 +51,8 @@ function loadRenderer(): Promise<TwigRenderer> {
 }
 
 interface TemplatePrintPreviewProps {
-  templateId: 'badge' | 'certificat-scolarite' | 'certificat-radiation' | 'certificat-identite' | 'releve-cp-couverture' | 'releve-cp-notes' | 'certificat-reboisement';
-  students: Student[];
+  templateId: 'bilan-acquis' | 'badge' | 'certificat-scolarite' | 'certificat-radiation' | 'certificat-identite' | 'releve-cp-couverture' | 'releve-cp-notes' | 'certificat-reboisement';
+  students: DocumentStudent[];
   schoolYear: string;
   onClose: () => void;
   autoPrint?: boolean;
@@ -70,7 +75,7 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
       const isCpReport = templateId === 'releve-cp-notes';
       const isSchoolCertificate = templateId === 'certificat-scolarite' || templateId === 'certificat-radiation';
       if (isCpReport && students.some(student =>
-        student.grade !== 'CP' || student.school !== currentSchool || student.schoolYear !== schoolYear
+        student.grade !== 'CP' || !('school' in student) || student.school !== currentSchool || student.schoolYear !== schoolYear
       )) {
         throw new Error("Impossible de vérifier l'établissement, la classe ou l'année scolaire de tous les élèves sélectionnés.");
       }
@@ -85,6 +90,7 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
       const documents = students.map(student =>
         new DOMParser().parseFromString(renderer.render({
           student, schoolYear, today,
+          bilan: getBilanTemplateContext(student),
           school: {
             name: currentSchool === 'sully-annexe' ? 'SULLY ANNEXE' : 'COLLEGE PRIVE SULLY',
             logoUrl: '/assets/logo-sully.png',
@@ -96,13 +102,14 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
         : '';
       const pages: string[] = [];
       const isReforestation = templateId === 'certificat-reboisement';
-      const isSinglePage = templateId === 'releve-cp-couverture' || isCpReport;
+      const isBilan = templateId === 'bilan-acquis';
+      const isSinglePage = templateId === 'releve-cp-couverture' || isCpReport || isBilan;
       const perPage = isBadge ? 8 : isReforestation ? 2 : isSchoolCertificate ? 2 : isSinglePage ? 1 : 4;
       for (let i = 0; i < documents.length; i += perPage) {
         const cells = documents.slice(i, i + perPage)
           .map(document => `<div class="print-cell">${document.body.innerHTML}</div>`).join('');
         const pageClass = isBadge ? ' badges' : isReforestation ? ' reboisement' :
-          isSchoolCertificate ? ' certificates' : isSinglePage ? ' single' : '';
+          isSchoolCertificate ? ' certificates' : isBilan ? ' single bilan' : isSinglePage ? ' single' : '';
         pages.push(`<section class="print-page${pageClass}">${cells}</section>`);
       }
       if (active) setContent(`<!doctype html><html><head><meta charset="utf-8">
@@ -111,6 +118,7 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
           html,body { margin: 0; padding: 0; background: #e5e7eb; }
           .print-page { width:210mm; min-height:297mm; box-sizing:border-box; padding:7mm; margin:0 auto 12px; background:white; display:grid; grid-template-columns:repeat(2,1fr); grid-auto-rows:135mm; align-content:start; }
           .print-page.single { grid-template-columns:minmax(0,1fr); grid-auto-rows:283mm; }
+          .print-page.bilan { padding:0; grid-auto-rows:297mm; }
           .print-cell { box-sizing:border-box; min-width:0; }
           .print-page.badges { height:297mm; min-height:0; grid-template-rows:repeat(4,minmax(0,1fr)); gap:2mm; }
           .print-page.badges .print-cell { min-height:0; display:flex; align-items:center; }

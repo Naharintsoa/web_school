@@ -16,6 +16,80 @@ export interface DocumentTemplate {
   code: string;
 }
 
+// ─── Bilan des acquis scolaires ──────────────────────────────────────────────
+
+const BILAN_DEFAULT = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  .bilan-page { width:210mm; min-height:297mm; padding:12mm 20mm; font-family:Arial,sans-serif; font-size:11pt; color:#000; background:#fff; box-sizing:border-box; margin:0 auto; }
+  .bilan-header { display:flex; align-items:center; margin-bottom:6mm; }
+  .bilan-logo { flex-shrink:0; margin-left:5mm; width:22mm; height:22mm; object-fit:contain; }
+  .bilan-school { flex:1; text-align:center; margin-left:4mm; }
+  .bilan-school-name { font-size:14pt; font-weight:bold; color:#09438a; text-transform:uppercase; }
+  .bilan-school-info { font-size:8pt; color:#333; line-height:1.5; margin-top:2mm; }
+  .bilan-title { text-align:center; font-size:16pt; font-weight:bold; text-transform:uppercase; letter-spacing:1.5px; margin:6mm 0 8mm; border-top:2px solid #1a3a6b; border-bottom:2px solid #1a3a6b; padding:3mm 0; color:#1a3a6b; }
+  .bilan-student { border:2px dashed #333; border-radius:3mm; padding:5mm 8mm; margin:0 0 8mm; line-height:2; }
+  .bilan-student strong { font-weight:bold; }
+  .bilan-student-value { color:#1a3a6b; font-weight:bold; }
+  .bilan-name { font-size:12pt; }
+  .bilan-city { color:#1a3a6b; }
+  .bilan-career { margin-bottom:6mm; }
+  .bilan-career-title { font-weight:bold; font-size:11pt; text-transform:uppercase; letter-spacing:1px; color:#1a3a6b; margin-bottom:3mm; border-bottom:1px solid #1a3a6b; padding-bottom:1mm; }
+  .bilan-grid { width:100%; border-collapse:collapse; table-layout:fixed; }
+  .bilan-cycle { width:22mm; text-align:center; vertical-align:middle; font-weight:bold; font-size:10pt; border-right:1px solid #bbb; padding-right:3mm; color:#1a3a6b; }
+  .bilan-grid td.bilan-class-cell { padding:2mm; }
+  .bilan-class { border:1.5px solid #aaa; border-radius:2mm; padding:2mm; background:#fafafa; text-align:center; }
+  .bilan-class.current { border:2.5px solid #1a3a6b; background:#e8eef7; }
+  .bilan-class-name { font-size:10pt; color:#444; margin-bottom:1.5mm; }
+  .current .bilan-class-name { font-weight:bold; font-size:11pt; color:#1a3a6b; }
+  .bilan-year { border:1px solid #ccc; border-radius:1mm; padding:1mm 0; font-size:8pt; min-width:22mm; color:#999; }
+  .current .bilan-year { border-color:#1a3a6b; color:#1a3a6b; font-weight:bold; }
+</style>
+</head>
+<body>
+<div class="bilan-page">
+  <div class="bilan-header">
+    <img class="bilan-logo" src="{{ school.logoUrl }}" alt="Logo Sully">
+    <div class="bilan-school">
+      <div class="bilan-school-name">COLLEGE PRIVE SULLY</div>
+      <div class="bilan-school-info">
+        Lot IV A 16 bis Ambodivonkely Ambohimanarina<br>
+        Tél : <strong>020 85 234 94</strong> - <strong>034 16 351 52</strong> | Email : <strong>sully@moov.mg</strong><br>
+        CISCO Antananarivo Ville Code : <strong>101 011 793 ZAP VI</strong><br>
+        AO N° 036/2019 - DRENETP/ANALA/AO du 21/11/19
+      </div>
+    </div>
+  </div>
+  <div class="bilan-title">Bilan des Acquis Scolaires de l'Élève</div>
+  <div class="bilan-student">
+    <div><strong>Nom de l'élève&nbsp;: </strong><span class="bilan-student-value bilan-name">{{ bilan.fullName }}</span></div>
+    <div><strong>Né(e) le&nbsp;: </strong><span class="bilan-student-value">{{ bilan.dateOfBirth }}</span></div>
+    {% if student.birthCity %}<div><strong>à&nbsp;: </strong><span class="bilan-city">{{ student.birthCity }}</span></div>{% endif %}
+  </div>
+  <div class="bilan-career">
+    <div class="bilan-career-title">Parcours scolaire</div>
+    <table class="bilan-grid"><tbody>
+      {% for cycle in bilan.careerGrid %}
+      <tr>
+        <td class="bilan-cycle">Cycle {{ cycle.cycle }}</td>
+        {% for classe in cycle.classes %}
+        <td class="bilan-class-cell">
+          <div class="bilan-class{% if classe.current %} current{% endif %}">
+            <div class="bilan-class-name">{{ classe.label }}</div>
+            <div class="bilan-year">{% if classe.current %}{{ schoolYear }}{% else %}20_ / 20_{% endif %}</div>
+          </div>
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody></table>
+  </div>
+</div>
+</body>
+</html>`;
+
 // ─── Badge ────────────────────────────────────────────────────────────────────
 
 const BADGE_DEFAULT = `<!DOCTYPE html>
@@ -718,6 +792,12 @@ const CERTIFICAT_REBOISEMENT_DEFAULT = `<!DOCTYPE html>
 // ─── Export ───────────────────────────────────────────────────────────────────
 
 export const DEFAULT_TEMPLATES: DocumentTemplate[] = [
+  {
+    id: 'bilan-acquis',
+    name: 'Bilan des acquis scolaires — couverture',
+    description: 'Couverture individuelle et parcours scolaire',
+    code: BILAN_DEFAULT,
+  },
   {
     id: 'badge',
     name: 'Badge',

@@ -66,13 +66,16 @@ Avec Node 22, vérifier la pagination avec
 Dans Gestion des classes, une carte ouvre directement les documents de sa
 classe. L'impression multiple Sully propose les options vérifiées dans EduTool
 pour 2024-2025, 2025-2026 et 2026-2027 ; les autres années et l'Annexe ne
-reçoivent pas de configuration supposée. Les badges et cartes utilisent les
-modèles Twig enregistrés (ou leur modèle par défaut si vide). Les autres
-options impriment uniquement des couvertures : elles ne contiennent ni notes,
-ni dossier complet, ni attestation de reboisement.
-La couverture du relevé CP utilise également un modèle Twig individuel,
-modifiable dans Options > Templates, avec une grille vierge pour les trois
-trimestres ; aucune note n'y est importée. Les autres couvertures restent inchangées.
+reçoivent pas de configuration supposée. Les badges, cartes, certificats,
+couvertures de bilan et certificat de reboisement utilisent les modèles Twig
+modifiables dans Options > Templates. Le bilan imprime uniquement sa couverture,
+pas le dossier complet. Pour le CP, l'impression multiple propose la grille
+existante et une couverture simplifiée, chacune avec son modèle Twig ; aucune
+note n'y est importée. Les autres couvertures restent inchangées.
+Les variables du bilan comprennent `student`, `schoolYear`, `school.logoUrl`,
+`bilan.fullName`, `bilan.dateOfBirth` et `bilan.careerGrid` (cycles et classes).
+Les modèles personnalisés sont conservés en base lors du redémarrage ; utiliser
+Réinitialiser dans Templates pour retrouver le modèle par défaut.
 L'aperçu des modèles n'exécute pas de scripts et bloque les images externes ;
 il signale les images indisponibles et les documents trop grands pour une case.
 Tester les options par classe avec
