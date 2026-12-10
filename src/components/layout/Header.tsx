@@ -9,6 +9,7 @@ import { useLoginNotifications } from '../../hooks/useLoginNotifications';
 import { NotificationBell } from './NotificationBell';
 
 const PAGE_TITLES: Record<string, string> = {
+  '/': 'Tableau de bord',
   '/students': 'Gestion des élèves',
   '/classes':  'Gestion des classes',
   '/teachers': 'Professeurs',

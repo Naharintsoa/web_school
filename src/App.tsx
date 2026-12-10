@@ -2,7 +2,7 @@
  * Composant racine — navigation via React Router v6.
  *
  * Routes :
- *   /              → redirect /students
+ *   /              → tableau de bord
  *   /students      → liste des élèves
  *   /classes       → gestion des classes
  *   /teachers      → liste des enseignants
@@ -31,6 +31,7 @@ import { AdminPage } from './components/admin/AdminPage';
 import { TemplatesPage } from './components/options/TemplatesPage';
 import { PurgePage } from './components/options/PurgePage';
 import { BilanPage } from './components/bilan/BilanPage';
+import { Dashboard } from './components/dashboard/Dashboard';
 import { NavigationContext, useNavigationProvider } from './contexts/NavigationContext';
 
 function App() {
@@ -75,7 +76,7 @@ function AppRoutes({ user, onLogout }: { user: { name: string; role: string }; o
         onLogout={onLogout}
       >
         <Routes>
-          <Route path="/" element={<Navigate to="/students" replace />} />
+          <Route path="/" element={<Dashboard />} />
 
           <Route path="/students" element={
             hasPermission('students:view') ? <StudentList /> : <AccessDenied />

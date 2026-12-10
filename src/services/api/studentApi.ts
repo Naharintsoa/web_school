@@ -17,6 +17,7 @@ export interface StudentOverview {
   firstName: string;
   lastName: string;
   dateOfBirth: string;
+  enrollmentDate: string | null;
   birthCity?: string;
   grade: Student['grade'];
   fatherName: string | null;

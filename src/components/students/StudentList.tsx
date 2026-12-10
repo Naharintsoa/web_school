@@ -20,6 +20,7 @@ import { useAuthContext } from '../../contexts/AuthContext';
 import { useSchoolYear } from '../../contexts/SchoolYearContext';
 import { useSchool } from '../../contexts/SchoolContext';
 import { FR } from '../../constants/translations';
+import { useSearchParams } from 'react-router-dom';
 
 const PAGE_SIZE = 50;
 
@@ -28,6 +29,7 @@ export function StudentList() {
   const { hasPermission } = useAuthContext();
   const { currentYear } = useSchoolYear();
   const { currentSchool } = useSchool();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [students, setStudents] = useState<StudentOverview[]>([]);
   const [archivedStudents, setArchivedStudents] = useState<ArchivedStudent[]>([]);
   const [archiveCount, setArchiveCount] = useState<number | null>(null);
@@ -43,6 +45,16 @@ export function StudentList() {
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [openingStudent, setOpeningStudent] = useState(false);
   const loadGeneration = useRef(0);
+
+  useEffect(() => {
+    if (searchParams.get('inscription') !== '1') return;
+    if (hasPermission('students:create')) setShowClassSelection(true);
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete('inscription');
+      return next;
+    }, { replace: true });
+  }, [searchParams, setSearchParams, hasPermission]);
 
   useEffect(() => {
     setPage(0);

@@ -127,7 +127,7 @@ router.get('/overview', requireAnyPermission('students:view'), async (req, res) 
     const { where, params } = studentFilters(req.query);
     const { rows } = await pool.query(
       `SELECT id, version, student_number, matricule, first_name, last_name, date_of_birth,
-              birth_city, grade, parent_info->>'fatherName' AS father_name,
+              birth_city, grade, enrollment_date, parent_info->>'fatherName' AS father_name,
               CASE WHEN photo_url LIKE 'data:%' THEN NULL ELSE photo_url END AS photo_url,
               COALESCE(photo_url LIKE 'data:%', FALSE) AS has_inline_photo
        FROM students${where} ORDER BY last_name, first_name`,
@@ -141,6 +141,7 @@ router.get('/overview', requireAnyPermission('students:view'), async (req, res) 
       firstName: row.first_name,
       lastName: row.last_name,
       dateOfBirth: row.date_of_birth,
+      enrollmentDate: row.enrollment_date,
       birthCity: row.birth_city ?? undefined,
       grade: row.grade,
       fatherName: row.father_name,

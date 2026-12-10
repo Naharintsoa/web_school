@@ -63,6 +63,18 @@ est chargé lors du premier import ou export.
 Avec Node 22, vérifier la pagination avec
 `node --experimental-strip-types --test server\tests\pagination.test.js`.
 
+Le tableau de bord affiche les classes configurées et les élèves de l'année
+et de l'établissement sélectionnés, selon les permissions du compte. Les
+fiches, effectifs et anniversaires sont rechargés à l'ouverture ou via
+Actualiser. Le suivi regroupe les dates d'entrée des élèves présents dans
+l'année sélectionnée : les dates invalides ou absentes sont comptées à part.
+La promotion conserve la date d'entrée initiale ; ce graphique n'est donc ni
+un historique complet ni une progression vers un objectif d'inscription.
+Le nombre et les anniversaires du personnel sont indisponibles : l'application
+ne dispose pas d'un registre de personnel avec dates de naissance.
+Avec Node 22, vérifier les calculs avec
+`node --experimental-strip-types --test server\tests\dashboard-data.test.js`.
+
 Dans Gestion des classes, une carte ouvre directement les documents de sa
 classe. L'impression multiple Sully propose les options vérifiées dans EduTool
 pour 2024-2025, 2025-2026 et 2026-2027 ; les autres années et l'Annexe ne

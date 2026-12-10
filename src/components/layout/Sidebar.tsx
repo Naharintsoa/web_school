@@ -6,7 +6,7 @@ import React from 'react';
 import {
   Users, GraduationCap, ClipboardList, Settings,
   LogOut, BookOpen, Archive, Upload, KeyRound, Shield,
-  SlidersHorizontal, ChevronDown, ChevronRight, LayoutTemplate, Trash2, FileCheck,
+  SlidersHorizontal, ChevronDown, ChevronRight, LayoutTemplate, Trash2, FileCheck, LayoutDashboard,
 } from 'lucide-react';
 import { FR } from '../../constants/translations';
 import { useAuthContext } from '../../contexts/AuthContext';
@@ -96,6 +96,15 @@ export function Sidebar({ onNavigate, activePath, onLogout }: SidebarProps) {
 
       {/* Navigation principale */}
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+        <button
+          onClick={() => onNavigate('/')}
+          className={`w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            activePath === '/' ? 'bg-indigo-600 text-white shadow-sm' : 'text-indigo-200 hover:bg-indigo-800 hover:text-white'
+          }`}
+        >
+          <LayoutDashboard size={18} className={activePath === '/' ? 'text-white' : 'text-indigo-400'} />
+          <span>Tableau de bord</span>
+        </button>
         {visibleItems.map((item) => {
           const Icon = item.icon;
           const isActive = activePath === item.path;
