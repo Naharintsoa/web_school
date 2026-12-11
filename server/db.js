@@ -107,6 +107,7 @@ export async function initDB() {
     await client.query(readFileSync(path.join(__dirname, 'migrations/004_archive_grades.sql'), 'utf8'));
     await client.query(readFileSync(path.join(__dirname, 'migrations/005_exam_documents.sql'), 'utf8'));
     await client.query(readFileSync(path.join(__dirname, 'migrations/006_badge_photo_crop.sql'), 'utf8'));
+    await client.query(readFileSync(path.join(__dirname, 'migrations/007_backups.sql'), 'utf8'));
 
     // 1b. Migrations incrémentales (colonnes ajoutées après la création initiale)
     await client.query(`ALTER TABLE students ADD COLUMN IF NOT EXISTS family_id TEXT`);

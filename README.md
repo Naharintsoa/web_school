@@ -100,6 +100,26 @@ avec une balise `img` pour que le cadrage fonctionne. Le même aperçu sert
 Tester les options par classe avec
 `node --experimental-strip-types --test server\tests\class-print-options.test.js`.
 
+### Sauvegarde et restauration
+
+Administration > **Sauvegarde & Restauration** (Super Administrateur uniquement).
+Une sauvegarde `.sullybak` (JSON compressé) contient toutes les tables PostgreSQL,
+les fichiers de `server/uploads` et un instantané non secret de la configuration.
+Les secrets (`DATABASE_URL`, `JWT_SECRET`, `.env`) et le code source (déployé
+depuis GitHub) n'en font pas partie ; le fichier contient en revanche les données
+scolaires et les comptes : à conserver en lieu sûr. Les sauvegardes sont stockées
+en base (elles comptent dans la capacité PostgreSQL), téléchargeables ou
+importables depuis un fichier, et chaque opération est historisée.
+
+Avant import ou restauration, le fichier est vérifié : format, version du schéma
+(une sauvegarde plus récente que l'application est refusée), somme de contrôle,
+nombre de lignes et empreinte de chaque fichier. La restauration exige le mot de
+passe du compte et la saisie de `RESTAURER`, crée d'abord une sauvegarde de
+sécurité (les 3 dernières sont conservées), puis remplace la base en une seule
+transaction : en cas d'erreur, rien n'est modifié. Les fichiers sont remplacés
+juste après. Tester avec `node --test server\tests\backup.test.js` (mêmes
+variables d'environnement que `postgres-integration.test.js`).
+
 ### Migrations et limites actuelles
 
 Au démarrage, le serveur applique automatiquement les migrations dans une

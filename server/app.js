@@ -19,6 +19,7 @@ import councilSessionRoutes from './routes/council-sessions.js';
 import bulletinRemarksRoutes from './routes/bulletin-remarks.js';
 import classTeachersRoutes from './routes/class-teachers.js';
 import examRoutes from './routes/exams.js';
+import backupRoutes from './routes/backups.js';
 import { requireAuth, requireAnyPermission, denyUnlinkedParent } from './middleware/auth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -58,6 +59,7 @@ app.use('/api/council-sessions', councilSessionRoutes);
 app.use('/api/bulletin-remarks', bulletinRemarksRoutes);
 app.use('/api/class-teachers', classTeachersRoutes);
 app.use('/api/exams', examRoutes);
+app.use('/api/backups', backupRoutes);
 app.use('/api', (_req, res) => res.status(404).json({ message: 'Route API introuvable.' }));
 
 app.use('/uploads', requireAuth, denyUnlinkedParent, requireAnyPermission('students:view'),

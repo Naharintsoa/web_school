@@ -10,8 +10,9 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Users, ShieldCheck, Plus, Edit2, Trash2, ToggleLeft, ToggleRight,
   X, Check, Eye, EyeOff, Search, KeyRound, AlertTriangle, Save,
-  UserCheck, UserX, Crown, Lock,
+  UserCheck, UserX, Crown, Lock, DatabaseBackup,
 } from 'lucide-react';
+import { BackupTab } from './BackupTab';
 import {
   getUsers, getRoles, createUser, updateUser, deleteUser, toggleUserActive,
   createRole, updateRole, deleteRole,
@@ -685,11 +686,16 @@ function RolesTab() {
 
 // ─── Page principale ──────────────────────────────────────────────────────────
 
-type AdminTab = 'users' | 'roles';
+type AdminTab = 'users' | 'roles' | 'backups';
 
 export function AdminPage() {
   const [tab, setTab] = useState<AdminTab>('users');
-  const { hasPermission } = useAuthContext();
+  const { hasPermission, session } = useAuthContext();
+  const tabs = [
+    { key: 'users' as AdminTab, label: 'Utilisateurs', icon: Users, visible: hasPermission('admin:users') },
+    { key: 'roles' as AdminTab, label: 'Rôles & Permissions', icon: ShieldCheck, visible: hasPermission('admin:roles') },
+    { key: 'backups' as AdminTab, label: 'Sauvegarde & Restauration', icon: DatabaseBackup, visible: session?.isSuperAdmin === true },
+  ].filter(t => t.visible);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -708,10 +714,7 @@ export function AdminPage() {
 
           {/* Onglets */}
           <div className="flex gap-1 bg-white/10 rounded-xl p-1 w-fit">
-            {[
-              { key: 'users' as AdminTab, label: 'Utilisateurs', icon: Users, perm: 'admin:users' as const },
-              { key: 'roles' as AdminTab, label: 'Rôles & Permissions', icon: ShieldCheck, perm: 'admin:roles' as const },
-            ].filter(t => hasPermission(t.perm)).map(t => {
+            {tabs.map(t => {
               const Icon = t.icon;
               return (
                 <button
@@ -733,6 +736,7 @@ export function AdminPage() {
       <div className="max-w-5xl mx-auto px-4 pb-8">
         {tab === 'users' && hasPermission('admin:users') && <UsersTab />}
         {tab === 'roles' && hasPermission('admin:roles') && <RolesTab />}
+        {tab === 'backups' && session?.isSuperAdmin && <BackupTab />}
       </div>
     </div>
   );
