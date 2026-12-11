@@ -4,6 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import zlib from 'zlib';
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 
 const databaseUrl = process.env.SULLY_ISOLATED_TEST_DATABASE_URL;
@@ -44,8 +45,9 @@ test('sauvegarde, import et restauration sur PostgreSQL isolé', { skip: !databa
 
     fs.writeFileSync(path.join(uploads, 'photo.png'), Buffer.from([1, 2, 3, 250, 0, 7]));
     await pool.query(
-      `INSERT INTO students (id, first_name, last_name, grade, school_year, school, parent_info)
-       VALUES ('s1', 'Awa', 'Rakoto', '6EME', '2026-2027', 'sully', '{"mere":"X"}')`
+      `INSERT INTO students (id, first_name, last_name, grade, school_year, school, parent_info, photo_url)
+       VALUES ('s1', 'Awa', 'Rakoto', '6EME', '2026-2027', 'sully', '{"mere":"X"}', $1)`,
+      [`data:image/png;base64,${crypto.randomBytes(2_500_000).toString('base64')}`]
     );
     const original = await pool.query('SELECT * FROM students WHERE id = $1', ['s1']);
     let backup;
@@ -123,12 +125,18 @@ test('sauvegarde, import et restauration sur PostgreSQL isolé', { skip: !databa
     });
 
     await t.test('une restauration en échec ne modifie rien', async () => {
-      const bad = await pool.query(`SELECT content FROM backups WHERE id = $1`, [backup.id]);
-      const parsed = JSON.parse(zlib.gunzipSync(bad.rows[0].content));
+      const bad = await pool.query('SELECT backup_id FROM backup_chunks WHERE backup_id = $1 AND seq = 0', [backup.id]);
+      assert.equal(bad.rows.length, 1);
+      const { getBackupContent } = await import('../services/backup.js');
+      const parsed = JSON.parse(zlib.gunzipSync((await getBackupContent(backup.id)).content));
       parsed.data.tables.students.columns.push({ name: 'colonne_inconnue', type: 'text' });
       parsed.data.tables.students.rows[0].colonne_inconnue = 'x';
       parsed.meta.checksum = (await import('crypto')).createHash('sha256').update(JSON.stringify(parsed.data)).digest('hex');
-      await pool.query(`UPDATE backups SET content = $2 WHERE id = $1`, [backup.id, zlib.gzipSync(JSON.stringify(parsed))]);
+      const tampered = zlib.gzipSync(JSON.stringify(parsed));
+      await pool.query('DELETE FROM backup_chunks WHERE backup_id = $1', [backup.id]);
+      await pool.query('INSERT INTO backup_chunks (backup_id, seq, data) VALUES ($1, 0, $2)', [backup.id, tampered]);
+      await pool.query('UPDATE backups SET size_bytes = $2, sha256 = $3 WHERE id = $1',
+        [backup.id, tampered.length, (await import('crypto')).createHash('sha256').update(tampered).digest('hex')]);
       const before = (await pool.query('SELECT count(*)::int AS n FROM students')).rows[0].n;
       const response = await post(admin, `/backups/${backup.id}/restore`, { password: 'isolated-integration-test-only', confirmation: 'RESTAURER' });
       assert.equal(response.status, 400);

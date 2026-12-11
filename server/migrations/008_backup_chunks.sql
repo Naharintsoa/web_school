@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS backup_chunks (
+  backup_id TEXT NOT NULL REFERENCES backups(id) ON DELETE CASCADE,
+  seq INTEGER NOT NULL,
+  data BYTEA NOT NULL,
+  PRIMARY KEY (backup_id, seq)
+);
+
+ALTER TABLE backups ALTER COLUMN content DROP NOT NULL;

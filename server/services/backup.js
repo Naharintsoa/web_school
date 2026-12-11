@@ -21,8 +21,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const FORMAT_NAME = 'sully-backup';
 export const FORMAT_VERSION = 1;
 // Nombre de migrations connues ; une sauvegarde plus récente est refusée.
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 export const MAX_BACKUP_BYTES = 200 * 1024 * 1024;
+// Morceaux petits : la base gratuite de Render plante avec de gros paramètres bytea.
+const CHUNK_BYTES = 512 * 1024;
+const MAX_INSERT_BYTES = 1024 * 1024;
 const MAX_UNCOMPRESSED_BYTES = 800 * 1024 * 1024;
 const KEEP_AUTO_BACKUPS = 3;
 const RESTORE_LOCK_KEY = 7_340_001;
@@ -34,7 +37,7 @@ const KNOWN_TABLES = [
   'roles', 'users', 'subjects', 'students', 'grades', 'archive', 'settings',
   'document_templates', 'exam_documents', 'bulletin_remarks', 'class_teachers',
 ];
-const EXCLUDED_TABLES = new Set(['backups', 'backup_history']);
+const EXCLUDED_TABLES = new Set(['backups', 'backup_history', 'backup_chunks']);
 
 export class BackupError extends Error {
   constructor(message, status = 400) {
@@ -170,16 +173,31 @@ export async function logHistory({ action, backupId = null, filename = null, per
 async function storeBackup({ kind, filename, buffer, meta, createdBy }) {
   const id = crypto.randomUUID();
   const summary = { counts: meta.counts, fileCount: meta.fileCount, createdAt: meta.createdAt };
-  const { rows } = await pool.query(
-    `INSERT INTO backups (id, filename, kind, created_by, size_bytes, sha256, app_version,
-                          schema_version, format_version, summary, content)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-     RETURNING id, filename, kind, created_at, created_by, size_bytes, sha256, app_version,
-               schema_version, format_version, summary`,
-    [id, filename, kind, createdBy, buffer.length, sha256(buffer), meta.appVersion,
-      meta.schemaVersion, meta.formatVersion, JSON.stringify(summary), buffer]
-  );
-  return rows[0];
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      `INSERT INTO backups (id, filename, kind, created_by, size_bytes, sha256, app_version,
+                            schema_version, format_version, summary)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       RETURNING ${BACKUP_COLUMNS}`,
+      [id, filename, kind, createdBy, buffer.length, sha256(buffer), meta.appVersion,
+        meta.schemaVersion, meta.formatVersion, JSON.stringify(summary)]
+    );
+    for (let seq = 0, offset = 0; offset < buffer.length; seq += 1, offset += CHUNK_BYTES) {
+      await client.query(
+        'INSERT INTO backup_chunks (backup_id, seq, data) VALUES ($1, $2, $3)',
+        [id, seq, buffer.subarray(offset, offset + CHUNK_BYTES)]
+      );
+    }
+    await client.query('COMMIT');
+    return rows[0];
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 async function pruneAutoBackups() {
@@ -278,9 +296,19 @@ export async function listHistory(limit = 100) {
 }
 
 export async function getBackupContent(id) {
-  const { rows } = await pool.query(`SELECT ${BACKUP_COLUMNS}, content FROM backups WHERE id = $1`, [id]);
+  const { rows } = await pool.query(`SELECT ${BACKUP_COLUMNS} FROM backups WHERE id = $1`, [id]);
   if (!rows[0]) throw new BackupError('Sauvegarde introuvable.', 404);
-  return rows[0];
+  const parts = [];
+  const { rows: seqs } = await pool.query('SELECT seq FROM backup_chunks WHERE backup_id = $1 ORDER BY seq', [id]);
+  for (const { seq } of seqs) {
+    const chunk = await pool.query('SELECT data FROM backup_chunks WHERE backup_id = $1 AND seq = $2', [id, seq]);
+    parts.push(chunk.rows[0].data);
+  }
+  const content = Buffer.concat(parts);
+  if (content.length !== Number(rows[0].size_bytes) || sha256(content) !== rows[0].sha256) {
+    throw new BackupError('Sauvegarde stockée corrompue : l\'empreinte ne correspond pas.', 500);
+  }
+  return { ...rows[0], content };
 }
 
 export async function deleteBackup(id) {
@@ -304,9 +332,18 @@ async function insertRows(client, table, backupColumns, rows, currentColumns) {
     throw new BackupError(`Colonnes inconnues pour « ${table} » : ${unknown.join(', ')}. Sauvegarde incompatible.`);
   }
   const names = backupColumns.map(column => column.name);
-  const rowsPerBatch = Math.max(1, Math.min(200, Math.floor(60000 / names.length)));
-  for (let start = 0; start < rows.length; start += rowsPerBatch) {
-    const batch = rows.slice(start, start + rowsPerBatch);
+  const maxRows = Math.max(1, Math.floor(60000 / names.length));
+  let start = 0;
+  while (start < rows.length) {
+    // Lots limités en octets : de gros INSERT (photos) font planter la base gratuite.
+    let end = start;
+    let bytes = 0;
+    while (end < rows.length && end - start < maxRows && (end === start || bytes < MAX_INSERT_BYTES)) {
+      bytes += JSON.stringify(rows[end]).length;
+      end += 1;
+    }
+    const batch = rows.slice(start, end);
+    start = end;
     const params = [];
     const tuples = batch.map(row => {
       const placeholders = names.map(name => {
