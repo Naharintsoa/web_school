@@ -5,9 +5,20 @@ export function getCertificateLayoutStyle(templateId: string): string {
        body .page .certificate-logo { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; object-fit: contain; }
        body .page .school-name { font-size: 16px !important; margin-bottom: 2px !important; }
        body .page .school-info { line-height: 1.2 !important; }
-       body .page .body > ul + p, body .page .body > ul + p + p,
-       body .page .body > ul + p + p + p, body .page .body > ul + p + p + p + p { margin: 4px 0 !important; }
-       body .page .signature img { width: 120px !important; height: 50px !important; object-fit: contain; }`
+       body .page .title { font-size: 15px !important; }
+       body .page .body > p, body .page .body > ul { font-size: 13px !important; }
+       body .page .body > ul { line-height: 1.35 !important; }
+       body .page .body > ul:has(+ p + p + p + p + p) + p,
+       body .page .body > ul:has(+ p + p + p + p + p) + p + p,
+       body .page .body > ul:has(+ p + p + p + p + p) + p + p + p,
+       body .page .body > ul:has(+ p + p + p + p + p) + p + p + p + p {
+         display: list-item; list-style-type: disc; list-style-position: outside;
+         margin: 0 0 1px 1cm !important; line-height: 1.35;
+       }
+       body .page .signature { margin-top: 6px !important; padding-bottom: 4px !important; }
+       body .page .signature p:first-child { margin: 4px 0 !important; }
+       body .page .signature img { width: 240px !important; height: 100px !important; object-fit: contain; }
+       body .page .signature p:last-child { font-size: 13px !important; margin-bottom: 0 !important; }`
     : '';
 }
 

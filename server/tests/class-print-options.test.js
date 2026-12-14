@@ -114,8 +114,8 @@ test('les certificats de scolarité et de radiation affichent la signature avant
     });
     assert.match(html, /Alice &lt;Test&gt;/);
     assert.match(html, /<div class="header">\s*<img class="certificate-logo" src="\/assets\/logo-sully\.png"[^>]*>\s*<div/);
-    assert.match(html, /<div class="signature">[\s\S]*?<img src="\/assets\/signature-directrice\.jpg"[^>]*width:120px; height:50px;[\s\S]*?<p[^>]*>RAMANANIRAINY Norotahiana<\/p>/);
-    assert.match(getCertificateLayoutStyle(id), /\.signature img\s*\{[^}]*width: 120px !important; height: 50px !important/);
+    assert.match(html, /<div class="signature">[\s\S]*?<img src="\/assets\/signature-directrice\.jpg"[^>]*width:240px; height:100px;[\s\S]*?<p[^>]*>RAMANANIRAINY Norotahiana<\/p>/);
+    assert.match(getCertificateLayoutStyle(id), /\.signature img\s*\{[^}]*width: 240px !important; height: 100px !important/);
   }
 });
 
@@ -159,11 +159,13 @@ test('les certificats réduisent l’en-tête pour dégager de l’espace', () =
   }
 });
 
-test('les certificats resserrent les quatre lignes de scolarité', () => {
+test('les certificats alignent les lignes de scolarité dans la liste de l’élève', () => {
   for (const id of ['certificat-scolarite', 'certificat-radiation']) {
     const code = getDefaultTemplate(id).code;
-    assert.match(code, /\.body > ul \+ p \+ p \+ p \+ p\s*\{\s*margin:\s*4px 0/);
-    assert.match(getCertificateLayoutStyle(id), /\.body > ul \+ p \+ p \+ p \+ p\s*\{\s*margin:\s*4px 0 !important/);
+    assert.match(code, /<li><strong>Et de :<\/strong>[\s\S]*?<\/li>\s*<li><strong>(?:Est|A été) élève dans mon établissement<\/strong><\/li>\s*<li><strong>Depuis le :<\/strong>[\s\S]*?<\/li>\s*<li><strong>(?:Classe actuelle|Dernière classe) :<\/strong>[\s\S]*?<\/li>\s*<li><strong>Numéro matricule :<\/strong>[\s\S]*?<\/li>\s*<\/ul>/);
+    const style = getCertificateLayoutStyle(id);
+    assert.match(style, /ul:has\(\+ p \+ p \+ p \+ p \+ p\) \+ p \+ p \+ p \+ p\s*\{[^}]*display:\s*list-item/);
+    assert.match(style, /\.body > p, body \.page \.body > ul\s*\{\s*font-size:\s*13px !important/);
   }
 });
 

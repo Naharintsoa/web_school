@@ -219,17 +219,18 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
   .school-info { font-size: 10px; line-height: 1.2; color: #333; }
   .title {
     text-align: center; font-weight: bold;
-    font-size: 13px; color: #2097bf;
+    font-size: 15px; color: #2097bf;
     margin: 10px 0 8px;
     text-transform: uppercase;
   }
   .body { padding: 0 50px; }
-  .body > ul + p, .body > ul + p + p, .body > ul + p + p + p, .body > ul + p + p + p + p { margin: 4px 0; }
-  .intro { font-size: 12px; margin-bottom: 8px; }
-  ul { margin: 4px 0; padding-left: 1cm; font-size: 12px; line-height: 1.5; }
+  .intro { font-size: 13px; margin-bottom: 8px; }
+  ul { margin: 4px 0; padding-left: 1cm; font-size: 13px; line-height: 1.35; }
   ul li { margin-bottom: 1px; }
   strong { color: #2097bf; }
-  .signature { text-align: right; margin-right: 20px; margin-top: 12px; padding-bottom: 12px; }
+  .signature { text-align: right; margin-right: 20px; margin-top: 6px; padding-bottom: 4px; }
+  .signature p:first-child { margin: 4px 0; }
+  .signature p:last-child { margin-bottom: 0; }
   @media print {
     body, html { overflow: hidden; }
     .page { page-break-before: always; }
@@ -266,22 +267,21 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
       <li><strong>À :</strong> Antananarivo</li>
       <li><strong>Fils/Fille de :</strong> {{ student.parentInfo.fatherName }}</li>
       <li><strong>Et de :</strong> {{ student.parentInfo.motherName }}</li>
+      <li><strong>Est élève dans mon établissement</strong></li>
+      <li><strong>Depuis le :</strong> {{ student.enrollmentDate }}</li>
+      <li><strong>Classe actuelle :</strong> {{ student.grade }}</li>
+      <li><strong>Numéro matricule :</strong> {{ student.matricule }}</li>
     </ul>
 
-    <p style="font-size:12px;"><strong>Est élève dans mon établissement</strong></p>
-    <p style="font-size:12px;"><strong>Depuis le :</strong> {{ student.enrollmentDate }}</p>
-    <p style="font-size:12px;"><strong>Classe actuelle :</strong> {{ student.grade }}</p>
-    <p style="font-size:12px;"><strong>Numéro matricule :</strong> {{ student.matricule }}</p>
-
-    <p style="text-align:center; font-size:12px; margin-top:10px;">
+    <p style="text-align:center; font-size:13px; margin-top:10px;">
       Ce certificat lui est délivré pour servir et valoir ce que de droit.
     </p>
   </div>
 
   <div class="signature">
     <p style="font-size:10px;">Antananarivo, le {{ today }}</p>
-    <img src="/assets/signature-directrice.jpg" alt="Signature de la directrice" style="display:block; width:120px; height:50px; object-fit:contain; margin-left:auto;">
-    <p style="margin-top:0; font-size:12px; font-weight:bold;">RAMANANIRAINY Norotahiana</p>
+    <img src="/assets/signature-directrice.jpg" alt="Signature de la directrice" style="display:block; width:240px; height:100px; object-fit:contain; margin-left:auto;">
+    <p style="margin-top:0; font-size:13px; font-weight:bold;">RAMANANIRAINY Norotahiana</p>
   </div>
 </div>
 </body>
@@ -322,17 +322,18 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
   .school-info { font-size: 10px; line-height: 1.2; color: #333; }
   .title {
     text-align: center; font-weight: bold;
-    font-size: 13px; color: #2097bf;
+    font-size: 15px; color: #2097bf;
     margin: 10px 0 8px;
     text-transform: uppercase;
   }
   .body { padding: 0 50px; }
-  .body > ul + p, .body > ul + p + p, .body > ul + p + p + p, .body > ul + p + p + p + p { margin: 4px 0; }
-  .intro { font-size: 12px; margin-bottom: 8px; }
-  ul { margin: 4px 0; padding-left: 1cm; font-size: 12px; line-height: 1.5; }
+  .intro { font-size: 13px; margin-bottom: 8px; }
+  ul { margin: 4px 0; padding-left: 1cm; font-size: 13px; line-height: 1.35; }
   ul li { margin-bottom: 1px; }
   strong { color: #2097bf; }
-  .signature { text-align: right; margin-right: 20px; margin-top: 12px; padding-bottom: 12px; }
+  .signature { text-align: right; margin-right: 20px; margin-top: 6px; padding-bottom: 4px; }
+  .signature p:first-child { margin: 4px 0; }
+  .signature p:last-child { margin-bottom: 0; }
   @media print {
     body, html { overflow: hidden; }
     .page { page-break-before: always; }
@@ -369,22 +370,21 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
       <li><strong>À :</strong> Antananarivo</li>
       <li><strong>Fils/Fille de :</strong> {{ student.parentInfo.fatherName }}</li>
       <li><strong>Et de :</strong> {{ student.parentInfo.motherName }}</li>
+      <li><strong>A été élève dans mon établissement</strong></li>
+      <li><strong>Depuis le :</strong> {{ student.enrollmentDate }}</li>
+      <li><strong>Dernière classe :</strong> {{ student.grade }}</li>
+      <li><strong>Numéro matricule :</strong> {{ student.matricule }}</li>
     </ul>
 
-    <p style="font-size:12px;"><strong>A été élève dans mon établissement</strong></p>
-    <p style="font-size:12px;"><strong>Depuis le :</strong> {{ student.enrollmentDate }}</p>
-    <p style="font-size:12px;"><strong>Dernière classe :</strong> {{ student.grade }}</p>
-    <p style="font-size:12px;"><strong>Numéro matricule :</strong> {{ student.matricule }}</p>
-
-    <p style="text-align:center; font-size:12px; margin-top:10px;">
+    <p style="text-align:center; font-size:13px; margin-top:10px;">
       Ce certificat de radiation lui est délivré pour servir et valoir ce que de droit.
     </p>
   </div>
 
   <div class="signature">
     <p style="font-size:10px;">Antananarivo, le {{ today }}</p>
-    <img src="/assets/signature-directrice.jpg" alt="Signature de la directrice" style="display:block; width:120px; height:50px; object-fit:contain; margin-left:auto;">
-    <p style="margin-top:0; font-size:12px; font-weight:bold;">RAMANANIRAINY Norotahiana</p>
+    <img src="/assets/signature-directrice.jpg" alt="Signature de la directrice" style="display:block; width:240px; height:100px; object-fit:contain; margin-left:auto;">
+    <p style="margin-top:0; font-size:13px; font-weight:bold;">RAMANANIRAINY Norotahiana</p>
   </div>
 </div>
 </body>
