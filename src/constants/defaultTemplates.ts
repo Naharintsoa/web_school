@@ -223,11 +223,12 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
     margin: 10px 0 8px;
     text-transform: uppercase;
   }
-  .body { padding: 0 50px; }
-  .intro { font-size: 13px; margin-bottom: 8px; }
-  ul { margin: 4px 0; padding-left: 1cm; font-size: 13px; line-height: 1.35; }
+  .body { padding: 0 50px; color: #000; }
+  .intro { font-size: 14px; margin-bottom: 8px; }
+  ul { margin: 4px 0; padding-left: 1cm; font-size: 14px; line-height: 1.35; color: #2097bf; }
   ul li { margin-bottom: 1px; }
   strong { color: #2097bf; }
+  .body strong, .body li::marker { color: #000; }
   .signature { text-align: right; margin-right: 20px; margin-top: 6px; padding-bottom: 4px; }
   .signature p:first-child { margin: 4px 0; }
   .signature p:last-child { margin-bottom: 0; }
@@ -273,7 +274,7 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
       <li><strong>Numéro matricule :</strong> {{ student.matricule }}</li>
     </ul>
 
-    <p style="text-align:center; font-size:13px; margin-top:10px;">
+    <p style="text-align:center; font-size:14px; margin-top:10px;">
       Ce certificat lui est délivré pour servir et valoir ce que de droit.
     </p>
   </div>
@@ -326,11 +327,12 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
     margin: 10px 0 8px;
     text-transform: uppercase;
   }
-  .body { padding: 0 50px; }
-  .intro { font-size: 13px; margin-bottom: 8px; }
-  ul { margin: 4px 0; padding-left: 1cm; font-size: 13px; line-height: 1.35; }
+  .body { padding: 0 50px; color: #000; }
+  .intro { font-size: 14px; margin-bottom: 8px; }
+  ul { margin: 4px 0; padding-left: 1cm; font-size: 14px; line-height: 1.35; color: #2097bf; }
   ul li { margin-bottom: 1px; }
   strong { color: #2097bf; }
+  .body strong, .body li::marker { color: #000; }
   .signature { text-align: right; margin-right: 20px; margin-top: 6px; padding-bottom: 4px; }
   .signature p:first-child { margin: 4px 0; }
   .signature p:last-child { margin-bottom: 0; }
@@ -376,7 +378,7 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
       <li><strong>Numéro matricule :</strong> {{ student.matricule }}</li>
     </ul>
 
-    <p style="text-align:center; font-size:13px; margin-top:10px;">
+    <p style="text-align:center; font-size:14px; margin-top:10px;">
       Ce certificat de radiation lui est délivré pour servir et valoir ce que de droit.
     </p>
   </div>

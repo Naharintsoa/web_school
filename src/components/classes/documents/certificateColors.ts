@@ -6,14 +6,16 @@ export function getCertificateLayoutStyle(templateId: string): string {
        body .page .school-name { font-size: 16px !important; margin-bottom: 2px !important; }
        body .page .school-info { line-height: 1.2 !important; }
        body .page .title { font-size: 15px !important; }
-       body .page .body > p, body .page .body > ul { font-size: 13px !important; }
-       body .page .body > ul { line-height: 1.35 !important; }
+       body .page .body > p, body .page .body > ul { font-size: 14px !important; }
+       body .page .body > p, body .page .body strong { color: #000 !important; }
+       body .page .body > ul { line-height: 1.35 !important; color: #2097bf !important; }
+       body .page .body li::marker, body .page .body > p::marker { color: #000; }
        body .page .body > ul:has(+ p + p + p + p + p) + p,
        body .page .body > ul:has(+ p + p + p + p + p) + p + p,
        body .page .body > ul:has(+ p + p + p + p + p) + p + p + p,
        body .page .body > ul:has(+ p + p + p + p + p) + p + p + p + p {
          display: list-item; list-style-type: disc; list-style-position: outside;
-         margin: 0 0 1px 1cm !important; line-height: 1.35;
+         margin: 0 0 1px 1cm !important; line-height: 1.35; color: #2097bf !important;
        }
        body .page .signature { margin-top: 6px !important; padding-bottom: 4px !important; }
        body .page .signature p:first-child { margin: 4px 0 !important; }
