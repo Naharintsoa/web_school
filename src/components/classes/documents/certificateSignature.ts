@@ -17,7 +17,7 @@ export function ensureCertificateSignature(document: Document): void {
   const image = document.createElement('img');
   image.src = signatureUrl;
   image.alt = 'Signature de la directrice';
-  image.style.cssText = 'display:block;width:96px;height:42px;object-fit:contain;margin-left:auto';
+  image.style.cssText = 'display:block;width:120px;height:50px;object-fit:contain;margin-left:auto';
   signer.style.marginTop = '0';
   signer.before(image);
 }

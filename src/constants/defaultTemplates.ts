@@ -279,7 +279,7 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
 
   <div class="signature">
     <p style="font-size:10px;">Antananarivo, le {{ today }}</p>
-    <img src="/assets/signature-directrice.jpg" alt="Signature de la directrice" style="display:block; width:96px; height:42px; object-fit:contain; margin-left:auto;">
+    <img src="/assets/signature-directrice.jpg" alt="Signature de la directrice" style="display:block; width:120px; height:50px; object-fit:contain; margin-left:auto;">
     <p style="margin-top:0; font-size:12px; font-weight:bold;">RAMANANIRAINY Norotahiana</p>
   </div>
 </div>
@@ -381,7 +381,7 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
 
   <div class="signature">
     <p style="font-size:10px;">Antananarivo, le {{ today }}</p>
-    <img src="/assets/signature-directrice.jpg" alt="Signature de la directrice" style="display:block; width:96px; height:42px; object-fit:contain; margin-left:auto;">
+    <img src="/assets/signature-directrice.jpg" alt="Signature de la directrice" style="display:block; width:120px; height:50px; object-fit:contain; margin-left:auto;">
     <p style="margin-top:0; font-size:12px; font-weight:bold;">RAMANANIRAINY Norotahiana</p>
   </div>
 </div>
