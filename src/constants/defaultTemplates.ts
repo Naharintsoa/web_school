@@ -224,6 +224,7 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
     text-transform: uppercase;
   }
   .body { padding: 0 50px; }
+  .body > ul + p, .body > ul + p + p, .body > ul + p + p + p, .body > ul + p + p + p + p { margin: 4px 0; }
   .intro { font-size: 12px; margin-bottom: 8px; }
   ul { margin: 4px 0; padding-left: 1cm; font-size: 12px; line-height: 1.5; }
   ul li { margin-bottom: 1px; }
@@ -326,6 +327,7 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
     text-transform: uppercase;
   }
   .body { padding: 0 50px; }
+  .body > ul + p, .body > ul + p + p, .body > ul + p + p + p, .body > ul + p + p + p + p { margin: 4px 0; }
   .intro { font-size: 12px; margin-bottom: 8px; }
   ul { margin: 4px 0; padding-left: 1cm; font-size: 12px; line-height: 1.5; }
   ul li { margin-bottom: 1px; }

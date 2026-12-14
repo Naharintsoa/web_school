@@ -159,6 +159,14 @@ test('les certificats réduisent l’en-tête pour dégager de l’espace', () =
   }
 });
 
+test('les certificats resserrent les quatre lignes de scolarité', () => {
+  for (const id of ['certificat-scolarite', 'certificat-radiation']) {
+    const code = getDefaultTemplate(id).code;
+    assert.match(code, /\.body > ul \+ p \+ p \+ p \+ p\s*\{\s*margin:\s*4px 0/);
+    assert.match(getCertificateLayoutStyle(id), /\.body > ul \+ p \+ p \+ p \+ p\s*\{\s*margin:\s*4px 0 !important/);
+  }
+});
+
 test('ne devine pas la configuration des années ou établissements non vérifiés', () => {
   assert.equal(getClassPrintOptions('sully', '2027-2028', 'CP'), null);
   assert.equal(getClassPrintOptions('sully-annexe', '2026-2027', 'CP-A'), null);
