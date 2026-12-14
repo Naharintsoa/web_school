@@ -17,7 +17,7 @@ export function getCertificateLayoutStyle(templateId: string): string {
        }
        body .page .signature { margin-top: 6px !important; padding-bottom: 4px !important; }
        body .page .signature p:first-child { margin: 4px 0 !important; }
-       body .page .signature img { width: 240px !important; height: 100px !important; object-fit: contain; }
+       body .page .signature img { width: 140px !important; height: 50px !important; object-fit: contain; }
        body .page .signature p:last-child { font-size: 13px !important; margin-bottom: 0 !important; }`
     : '';
 }

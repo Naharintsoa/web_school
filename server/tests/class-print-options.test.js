@@ -114,8 +114,8 @@ test('les certificats de scolarité et de radiation affichent la signature avant
     });
     assert.match(html, /Alice &lt;Test&gt;/);
     assert.match(html, /<div class="header">\s*<img class="certificate-logo" src="\/assets\/logo-sully\.png"[^>]*>\s*<div/);
-    assert.match(html, /<div class="signature">[\s\S]*?<img src="\/assets\/signature-directrice\.jpg"[^>]*width:240px; height:100px;[\s\S]*?<p[^>]*>RAMANANIRAINY Norotahiana<\/p>/);
-    assert.match(getCertificateLayoutStyle(id), /\.signature img\s*\{[^}]*width: 240px !important; height: 100px !important/);
+    assert.match(html, /<div class="signature">[\s\S]*?<img src="\/assets\/signature-directrice\.jpg"[^>]*width:140px; height:50px;[\s\S]*?<p[^>]*>RAMANANIRAINY Norotahiana<\/p>/);
+    assert.match(getCertificateLayoutStyle(id), /\.signature img\s*\{[^}]*width: 140px !important; height: 50px !important/);
   }
 });
 
