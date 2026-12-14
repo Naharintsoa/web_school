@@ -159,7 +159,7 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
           .print-page.reboisement .print-cell { height:100%; min-height:0; overflow:hidden; }
           .print-page.certificates { height:297mm; min-height:0; grid-template-columns:minmax(0,1fr); grid-template-rows:repeat(2,minmax(0,1fr)); gap:4mm; padding:6mm 0 4mm; }
           .print-page.certificates .print-cell { min-height:0; display:flex; justify-content:center; align-items:center; }
-          .print-page.certificates .page { width:190mm !important; height:128mm !important; min-height:0 !important; margin:0 !important; page-break-before:avoid !important; break-before:avoid !important; }
+          .print-page.certificates .page { width:190mm !important; height:140mm !important; min-height:0 !important; margin:0 !important; page-break-before:avoid !important; break-before:avoid !important; }
           @media print { @page { size:A4 portrait; margin:0; } html,body { background:white; } .print-page { margin:0; break-after:page; } .print-page:last-child { break-after:auto; } }
         </style></head><body>${pages.join('')}</body></html>`);
     }
