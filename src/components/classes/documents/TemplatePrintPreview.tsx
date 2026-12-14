@@ -8,6 +8,7 @@ import type { Student } from '../../../types/student';
 import type { StudentOverview } from '../../../services/api/studentApi';
 import { getBilanTemplateContext } from '../../bilan/bilanTemplateContext';
 import { applyBadgePhotoCrop, DEFAULT_BADGE_CROP } from '../../badges/badgePhotoCrop';
+import { ensureCertificateSignature } from './certificateSignature';
 import type { BadgePhotoCrop } from '../../../types/student';
 
 type DocumentStudent = Student | StudentOverview;
@@ -120,16 +121,18 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
       if (!code) throw new Error('Ce modèle est vide.');
       const renderer = twig.twig({ data: code, autoescape: true, rethrow: true });
       const today = new Date().toLocaleDateString('fr-FR');
-      const documents = students.map(student =>
-        new DOMParser().parseFromString(renderer.render({
+      const documents = students.map(student => {
+        const document = new DOMParser().parseFromString(renderer.render({
           student, schoolYear, today,
           bilan: getBilanTemplateContext(student),
           school: {
             name: currentSchool === 'sully-annexe' ? 'SULLY ANNEXE' : 'COLLEGE PRIVE SULLY',
             logoUrl: '/assets/logo-sully.png',
           },
-        }), 'text/html')
-      );
+        }), 'text/html');
+        if (isSchoolCertificate) ensureCertificateSignature(document);
+        return document;
+      });
       const styles = documents[0]
         ? [...documents[0].head.querySelectorAll('style')].map(style => style.outerHTML).join('')
         : '';
@@ -209,6 +212,15 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
             const images = frame.current?.contentDocument?.querySelectorAll('img');
             setImageWarning(images ? Array.from(images).some(image => !image.complete || image.naturalWidth === 0) : false);
             const cells = frame.current?.contentDocument?.querySelectorAll('.print-cell');
+            if ((templateId === 'certificat-scolarite' || templateId === 'certificat-radiation') &&
+              cells && Array.from(cells).some(cell => {
+                const signature = cell.querySelector<HTMLImageElement>('.signature img');
+                return !signature || !signature.complete || signature.naturalWidth === 0;
+              })) {
+              setError("Impossible de charger la signature du certificat. Vérifiez le modèle et réessayez.");
+              setReady(false);
+              return;
+            }
             setLayoutWarning(cells ? Array.from(cells).some(cell =>
               cell.scrollWidth > cell.clientWidth + 1 || cell.scrollHeight > cell.clientHeight + 1
             ) : false);

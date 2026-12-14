@@ -99,6 +99,23 @@ test('le template de reboisement personnalise chaque certificat et échappe les 
   assert.doesNotMatch(second, /RAKOTO/);
 });
 
+test('les certificats de scolarité et de radiation affichent la signature avant la directrice', () => {
+  for (const id of ['certificat-scolarite', 'certificat-radiation']) {
+    const template = Twig.twig({
+      data: getDefaultTemplate(id).code,
+      autoescape: true,
+      rethrow: true,
+    });
+    const html = template.render({
+      student: { firstName: 'Alice <Test>', lastName: 'RAKOTO', parentInfo: {} },
+      schoolYear: '2026-2027',
+      today: '14/12/2026',
+    });
+    assert.match(html, /Alice &lt;Test&gt;/);
+    assert.match(html, /<div class="signature">[\s\S]*?<img src="\/assets\/signature-directrice\.jpg"[\s\S]*?<p[^>]*>RAMANANIRAINY Norotahiana<\/p>/);
+  }
+});
+
 test('ne devine pas la configuration des années ou établissements non vérifiés', () => {
   assert.equal(getClassPrintOptions('sully', '2027-2028', 'CP'), null);
   assert.equal(getClassPrintOptions('sully-annexe', '2026-2027', 'CP-A'), null);
