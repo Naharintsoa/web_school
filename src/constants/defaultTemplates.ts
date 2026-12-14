@@ -225,7 +225,7 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
   }
   .body { padding: 0 50px; color: #000; }
   .intro { font-size: 14px; margin-bottom: 8px; }
-  ul { margin: 4px 0; padding-left: 1cm; font-size: 14px; line-height: 1.35; color: #2097bf; }
+  ul { margin: 4px 0; padding-left: 1cm; font-size: 14px; line-height: 1.35; color: #2097bf; font-weight: bold; }
   ul li { margin-bottom: 1px; }
   strong { color: #2097bf; }
   .body strong, .body li::marker { color: #000; }
@@ -329,7 +329,7 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
   }
   .body { padding: 0 50px; color: #000; }
   .intro { font-size: 14px; margin-bottom: 8px; }
-  ul { margin: 4px 0; padding-left: 1cm; font-size: 14px; line-height: 1.35; color: #2097bf; }
+  ul { margin: 4px 0; padding-left: 1cm; font-size: 14px; line-height: 1.35; color: #2097bf; font-weight: bold; }
   ul li { margin-bottom: 1px; }
   strong { color: #2097bf; }
   .body strong, .body li::marker { color: #000; }

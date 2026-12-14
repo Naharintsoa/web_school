@@ -123,7 +123,7 @@ test('les certificats appliquent le bleu demandé sans modifier les autres coule
   for (const id of ['certificat-scolarite', 'certificat-radiation']) {
     const code = getDefaultTemplate(id).code;
     assert.doesNotMatch(code, /#09438a/i);
-    assert.match(code, /ul\s*\{[^}]*color:\s*#2097bf/);
+    assert.match(code, /ul\s*\{[^}]*color:\s*#2097bf; font-weight:\s*bold/);
     assert.match(code, /\.body strong, \.body li::marker\s*\{\s*color:\s*#000/);
     const saved = '<style>.page { border: 5px solid #09438A; color: #123456; }</style>'
       + '<p style="color:#09438a">#09438a</p>';
@@ -165,10 +165,10 @@ test('les certificats alignent les lignes de scolarité dans la liste de l’él
     const code = getDefaultTemplate(id).code;
     assert.match(code, /<li><strong>Et de :<\/strong>[\s\S]*?<\/li>\s*<li><strong>(?:Est|A été) élève dans mon établissement<\/strong><\/li>\s*<li><strong>Depuis le :<\/strong>[\s\S]*?<\/li>\s*<li><strong>(?:Classe actuelle|Dernière classe) :<\/strong>[\s\S]*?<\/li>\s*<li><strong>Numéro matricule :<\/strong>[\s\S]*?<\/li>\s*<\/ul>/);
     const style = getCertificateLayoutStyle(id);
-    assert.match(style, /ul:has\(\+ p \+ p \+ p \+ p \+ p\) \+ p \+ p \+ p \+ p\s*\{[^}]*display:\s*list-item/);
+    assert.match(style, /ul:has\(\+ p \+ p \+ p \+ p \+ p\) \+ p \+ p \+ p \+ p\s*\{[^}]*display:\s*list-item[^}]*font-weight:\s*bold !important/);
     assert.match(style, /\.body > p, body \.page \.body > ul\s*\{\s*font-size:\s*14px !important/);
     assert.match(style, /\.body > p, body \.page \.body strong\s*\{\s*color:\s*#000 !important/);
-    assert.match(style, /\.body > ul\s*\{[^}]*color:\s*#2097bf !important/);
+    assert.match(style, /\.body > ul\s*\{[^}]*color:\s*#2097bf !important; font-weight:\s*bold !important/);
   }
 });
 
