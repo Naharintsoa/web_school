@@ -107,9 +107,9 @@ export function StudentDetailsModal({ student, allStudents = [], loadAllStudents
   if (docPreview === 'scolarite' || docPreview === 'radiation')
     return <CertificatePreview type={docPreview} student={current} onClose={() => setDocPreview(null)} />;
   if (docPreview === 'scolarite-doublon')
-    return <CertificatePreview type="scolarite" student={current} onClose={() => setDocPreview(null)} />;
+    return <CertificatePreview type="scolarite" student={current} duplicate onClose={() => setDocPreview(null)} />;
   if (docPreview === 'radiation-doublon')
-    return <CertificatePreview type="radiation" student={current} onClose={() => setDocPreview(null)} />;
+    return <CertificatePreview type="radiation" student={current} duplicate onClose={() => setDocPreview(null)} />;
   if (docPreview === 'identity')
     return <IdentityCardPreview students={[current]} onClose={() => setDocPreview(null)} />;
   if (docPreview === 'badge')

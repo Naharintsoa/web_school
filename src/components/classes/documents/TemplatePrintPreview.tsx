@@ -60,6 +60,7 @@ interface TemplatePrintPreviewProps {
   schoolYear: string;
   onClose: () => void;
   autoPrint?: boolean;
+  duplicateCertificate?: boolean;
   badgeCrops?: Record<string, BadgePhotoCrop>;
   badgeControls?: ReactNode;
   canPrint?: boolean;
@@ -68,7 +69,7 @@ interface TemplatePrintPreviewProps {
 }
 
 export function TemplatePrintPreview({ templateId, students, schoolYear, onClose, autoPrint = false,
-  badgeCrops, badgeControls, canPrint = true, onBadgeFrameStatus, selectedBadgeId }: TemplatePrintPreviewProps) {
+  duplicateCertificate = false, badgeCrops, badgeControls, canPrint = true, onBadgeFrameStatus, selectedBadgeId }: TemplatePrintPreviewProps) {
   const { currentSchool } = useSchool();
   const [content, setContent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -137,13 +138,16 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
       const styles = documents[0]
         ? [...documents[0].head.querySelectorAll('style')].map(style => style.outerHTML).join('')
         : '';
+      const printedDocuments = isSchoolCertificate && duplicateCertificate
+        ? documents.flatMap(document => [document, document])
+        : documents;
       const pages: string[] = [];
       const isReforestation = templateId === 'certificat-reboisement';
       const isBilan = templateId === 'bilan-acquis';
       const isSinglePage = templateId === 'releve-cp-couverture' || isCpReport || isBilan;
       const perPage = isBadge ? 8 : isReforestation ? 2 : isSchoolCertificate ? 2 : isSinglePage ? 1 : 4;
-      for (let i = 0; i < documents.length; i += perPage) {
-        const cells = documents.slice(i, i + perPage)
+      for (let i = 0; i < printedDocuments.length; i += perPage) {
+        const cells = printedDocuments.slice(i, i + perPage)
           .map(document => `<div class="print-cell">${document.body.innerHTML}</div>`).join('');
         const pageClass = isBadge ? ' badges' : isReforestation ? ' reboisement' :
           isSchoolCertificate ? ' certificates' : isBilan ? ' single bilan' : isSinglePage ? ' single' : '';
@@ -171,7 +175,7 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
       if (active) setError(err instanceof Error ? err.message : 'Erreur lors du chargement du modèle.');
     });
     return () => { active = false; };
-  }, [templateId, students, schoolYear, currentSchool]);
+  }, [templateId, students, schoolYear, currentSchool, duplicateCertificate]);
 
   useEffect(() => {
     if (!autoPrint || !ready || error || autoPrintStarted.current) return;

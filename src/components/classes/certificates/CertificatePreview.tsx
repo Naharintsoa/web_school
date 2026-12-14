@@ -6,9 +6,10 @@ interface CertificatePreviewProps {
   type: 'scolarite' | 'radiation';
   student: Student;
   onClose: () => void;
+  duplicate?: boolean;
 }
 
-export function CertificatePreview({ type, student, onClose }: CertificatePreviewProps) {
+export function CertificatePreview({ type, student, onClose, duplicate = false }: CertificatePreviewProps) {
   const { currentYear } = useSchoolYear();
   return (
     <TemplatePrintPreview
@@ -16,6 +17,7 @@ export function CertificatePreview({ type, student, onClose }: CertificatePrevie
       students={[student]}
       schoolYear={currentYear}
       onClose={onClose}
+      duplicateCertificate={duplicate}
     />
   );
 }
