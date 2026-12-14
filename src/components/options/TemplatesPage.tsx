@@ -14,7 +14,7 @@ import { DEFAULT_TEMPLATES, getDefaultTemplate } from '../../constants/defaultTe
 import { templateService } from '../../services/templateService';
 import type { TemplateDetail } from '../../services/templateService';
 import { getBilanTemplateContext } from '../bilan/bilanTemplateContext';
-import { updateCertificateColors } from '../classes/documents/certificateColors';
+import { getCertificateLayoutStyle, updateCertificateColors } from '../classes/documents/certificateColors';
 
 // ─── Données de prévisualisation fictives ─────────────────────────────────────
 
@@ -67,6 +67,21 @@ try {
   var tpl = Twig.twig({ data: ${escapedCode}, autoescape: true, rethrow: true });
   var rendered = tpl.render(${escapedCtx});
   document.open(); document.write(rendered); document.close();
+  var certificateStyle = ${JSON.stringify(getCertificateLayoutStyle(templateId))};
+  if (certificateStyle) {
+    var style = document.createElement('style');
+    style.textContent = certificateStyle;
+    document.head.appendChild(style);
+    var header = document.querySelector('.page .header');
+    if (!header) throw new Error("Le modèle du certificat doit contenir un en-tête pour afficher le logo de l'école.");
+    if (!header.querySelector('img')) {
+      var logo = document.createElement('img');
+      logo.className = 'certificate-logo';
+      logo.src = '/assets/logo-sully.png';
+      logo.alt = 'Logo du Collège Sully';
+      header.prepend(logo);
+    }
+  }
 } catch (e) {
   document.body.innerHTML =
     '<pre style="color:#dc2626;font-family:monospace;padding:16px;font-size:13px;white-space:pre-wrap;">'

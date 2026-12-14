@@ -9,7 +9,8 @@ import type { StudentOverview } from '../../../services/api/studentApi';
 import { getBilanTemplateContext } from '../../bilan/bilanTemplateContext';
 import { applyBadgePhotoCrop, DEFAULT_BADGE_CROP } from '../../badges/badgePhotoCrop';
 import { ensureCertificateSignature } from './certificateSignature';
-import { updateCertificateColors } from './certificateColors';
+import { ensureCertificateLogo } from './certificateLogo';
+import { getCertificateLayoutStyle, updateCertificateColors } from './certificateColors';
 import type { BadgePhotoCrop } from '../../../types/student';
 
 type DocumentStudent = Student | StudentOverview;
@@ -132,7 +133,10 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
             logoUrl: '/assets/logo-sully.png',
           },
         }), 'text/html');
-        if (isSchoolCertificate) ensureCertificateSignature(document);
+        if (isSchoolCertificate) {
+          ensureCertificateLogo(document);
+          ensureCertificateSignature(document);
+        }
         return document;
       });
       const styles = documents[0]
@@ -156,6 +160,7 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
       if (active) setContent(`<!doctype html><html><head><meta charset="utf-8">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; font-src 'self' data:; base-uri 'none'; form-action 'none'">
         ${styles}<style>
+          ${getCertificateLayoutStyle(templateId)}
           html,body { margin: 0; padding: 0; background: #e5e7eb; }
           .print-page { width:210mm; min-height:297mm; box-sizing:border-box; padding:7mm; margin:0 auto 12px; background:white; display:grid; grid-template-columns:repeat(2,1fr); grid-auto-rows:135mm; align-content:start; }
           .print-page.single { grid-template-columns:minmax(0,1fr); grid-auto-rows:283mm; }
@@ -217,6 +222,15 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
             const images = frame.current?.contentDocument?.querySelectorAll('img');
             setImageWarning(images ? Array.from(images).some(image => !image.complete || image.naturalWidth === 0) : false);
             const cells = frame.current?.contentDocument?.querySelectorAll('.print-cell');
+            if ((templateId === 'certificat-scolarite' || templateId === 'certificat-radiation') &&
+              cells && Array.from(cells).some(cell => {
+                const logo = cell.querySelector<HTMLImageElement>('.page .header img');
+                return !logo || !logo.complete || logo.naturalWidth === 0;
+              })) {
+              setError("Impossible de charger le logo du certificat. Vérifiez le modèle et réessayez.");
+              setReady(false);
+              return;
+            }
             if ((templateId === 'certificat-scolarite' || templateId === 'certificat-radiation') &&
               cells && Array.from(cells).some(cell => {
                 const signature = cell.querySelector<HTMLImageElement>('.signature img');

@@ -194,7 +194,9 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
   body { font-family: 'Times New Roman', serif; font-size: 12px; margin: 0; padding: 0; }
   .page {
     width: 20cm; min-height: 14cm;
-    border: 5px solid #2097bf;
+    border: 2px dashed #2097bf;
+    outline: 1px solid #2097bf;
+    outline-offset: 3px;
     border-radius: 10px;
     background: #ffffff;
     padding: 0;
@@ -204,15 +206,17 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
   .header {
     display: flex;
     align-items: center;
-    padding: 12px 16px 8px;
+    position: relative;
+    padding: 6px 16px 4px;
     border-bottom: 1px solid #e0e0e0;
   }
+  .certificate-logo { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; object-fit: contain; }
   .school-name {
-    font-size: 18px; font-weight: bold;
+    font-size: 16px; font-weight: bold;
     color: #2097bf; text-transform: uppercase;
-    margin-bottom: 4px;
+    margin-bottom: 2px;
   }
-  .school-info { font-size: 10px; line-height: 1.4; color: #333; }
+  .school-info { font-size: 10px; line-height: 1.2; color: #333; }
   .title {
     text-align: center; font-weight: bold;
     font-size: 13px; color: #2097bf;
@@ -234,6 +238,7 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
 <body>
 <div class="page">
   <div class="header">
+    <img class="certificate-logo" src="/assets/logo-sully.png" alt="Logo du Collège Sully">
     <div style="text-align: center; flex-grow: 1;">
       <div class="school-name">COLLEGE PRIVE SULLY</div>
       <div class="school-info">
@@ -291,7 +296,9 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
   body { font-family: 'Times New Roman', serif; font-size: 12px; margin: 0; padding: 0; }
   .page {
     width: 20cm; min-height: 14cm;
-    border: 5px solid #2097bf;
+    border: 2px dashed #2097bf;
+    outline: 1px solid #2097bf;
+    outline-offset: 3px;
     border-radius: 10px;
     background: #ffffff;
     padding: 0;
@@ -301,15 +308,17 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
   .header {
     display: flex;
     align-items: center;
-    padding: 12px 16px 8px;
+    position: relative;
+    padding: 6px 16px 4px;
     border-bottom: 1px solid #e0e0e0;
   }
+  .certificate-logo { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; object-fit: contain; }
   .school-name {
-    font-size: 18px; font-weight: bold;
+    font-size: 16px; font-weight: bold;
     color: #2097bf; text-transform: uppercase;
-    margin-bottom: 4px;
+    margin-bottom: 2px;
   }
-  .school-info { font-size: 10px; line-height: 1.4; color: #333; }
+  .school-info { font-size: 10px; line-height: 1.2; color: #333; }
   .title {
     text-align: center; font-weight: bold;
     font-size: 13px; color: #2097bf;
@@ -331,6 +340,7 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
 <body>
 <div class="page">
   <div class="header">
+    <img class="certificate-logo" src="/assets/logo-sully.png" alt="Logo du Collège Sully">
     <div style="text-align: center; flex-grow: 1;">
       <div class="school-name">COLLEGE PRIVE SULLY</div>
       <div class="school-info">

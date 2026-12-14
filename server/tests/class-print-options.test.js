@@ -4,7 +4,7 @@ import Twig from 'twig';
 import { getClassPrintOptions } from '../../src/components/classes/documents/classPrintOptions.ts';
 import { getDefaultTemplate } from '../../src/constants/defaultTemplates.ts';
 import { getBilanTemplateContext } from '../../src/components/bilan/bilanTemplateContext.ts';
-import { updateCertificateColors } from '../../src/components/classes/documents/certificateColors.ts';
+import { getCertificateLayoutStyle, updateCertificateColors } from '../../src/components/classes/documents/certificateColors.ts';
 
 test('propose les impressions vérifiées pour chaque classe et année Sully', () => {
   for (const year of ['2024-2025', '2025-2026', '2026-2027']) {
@@ -113,6 +113,7 @@ test('les certificats de scolarité et de radiation affichent la signature avant
       today: '14/12/2026',
     });
     assert.match(html, /Alice &lt;Test&gt;/);
+    assert.match(html, /<div class="header">\s*<img class="certificate-logo" src="\/assets\/logo-sully\.png"[^>]*>\s*<div/);
     assert.match(html, /<div class="signature">[\s\S]*?<img src="\/assets\/signature-directrice\.jpg"[\s\S]*?<p[^>]*>RAMANANIRAINY Norotahiana<\/p>/);
   }
 });
@@ -121,7 +122,7 @@ test('les certificats appliquent le bleu demandé sans modifier les autres coule
   for (const id of ['certificat-scolarite', 'certificat-radiation']) {
     const code = getDefaultTemplate(id).code;
     assert.doesNotMatch(code, /#09438a/i);
-    assert.equal((code.match(/#2097bf/gi) || []).length, 4);
+    assert.equal((code.match(/#2097bf/gi) || []).length, 5);
     const saved = '<style>.page { border: 5px solid #09438A; color: #123456; }</style>'
       + '<p style="color:#09438a">#09438a</p>';
     assert.equal(updateCertificateColors(id, saved),
@@ -132,6 +133,29 @@ test('les certificats appliquent le bleu demandé sans modifier les autres coule
   }
   const other = '<style>.page { color: #09438a; }</style>';
   assert.equal(updateCertificateColors('bilan-acquis', other), other);
+});
+
+test('les certificats associent bordure discontinue et cadre extérieur continu', () => {
+  for (const id of ['certificat-scolarite', 'certificat-radiation']) {
+    assert.match(getDefaultTemplate(id).code, /border:\s*2px dashed #2097bf/);
+    assert.match(getDefaultTemplate(id).code, /outline:\s*1px solid #2097bf;\s*outline-offset:\s*3px/);
+    assert.match(getCertificateLayoutStyle(id), /border:\s*2px dashed #2097bf !important/);
+    assert.match(getCertificateLayoutStyle(id), /outline:\s*1px solid #2097bf !important;\s*outline-offset:\s*3px !important/);
+  }
+  assert.equal(getCertificateLayoutStyle('certificat-identite'), '');
+  assert.equal(getCertificateLayoutStyle('bilan-acquis'), '');
+});
+
+test('les certificats réduisent l’en-tête pour dégager de l’espace', () => {
+  for (const id of ['certificat-scolarite', 'certificat-radiation']) {
+    const code = getDefaultTemplate(id).code;
+    assert.match(code, /padding:\s*6px 16px 4px/);
+    assert.match(code, /font-size:\s*16px; font-weight:\s*bold/);
+    assert.match(code, /school-info\s*\{[^}]*line-height:\s*1\.2/);
+    const style = getCertificateLayoutStyle(id);
+    assert.match(style, /\.header\s*\{[^}]*padding:\s*6px 16px 4px !important/);
+    assert.match(style, /\.school-info\s*\{\s*line-height:\s*1\.2 !important/);
+  }
 });
 
 test('ne devine pas la configuration des années ou établissements non vérifiés', () => {
