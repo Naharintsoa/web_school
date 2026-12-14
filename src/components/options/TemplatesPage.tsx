@@ -14,6 +14,7 @@ import { DEFAULT_TEMPLATES, getDefaultTemplate } from '../../constants/defaultTe
 import { templateService } from '../../services/templateService';
 import type { TemplateDetail } from '../../services/templateService';
 import { getBilanTemplateContext } from '../bilan/bilanTemplateContext';
+import { updateCertificateColors } from '../classes/documents/certificateColors';
 
 // ─── Données de prévisualisation fictives ─────────────────────────────────────
 
@@ -46,7 +47,7 @@ function buildIframeContent(code: string, twig: string, templateId: string): str
   if (!code.trim()) {
     return '<html><body style="color:#999;font-family:sans-serif;padding:16px;">Aucun contenu à prévisualiser.</body></html>';
   }
-  const escapedCode = JSON.stringify(code);
+  const escapedCode = JSON.stringify(updateCertificateColors(templateId, code));
   const context = {
     ...MOCK_CONTEXT,
     school: { name: 'Collège Sully', logoUrl: '/assets/logo-sully.png' },

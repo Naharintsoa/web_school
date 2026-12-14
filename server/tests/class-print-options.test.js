@@ -4,6 +4,7 @@ import Twig from 'twig';
 import { getClassPrintOptions } from '../../src/components/classes/documents/classPrintOptions.ts';
 import { getDefaultTemplate } from '../../src/constants/defaultTemplates.ts';
 import { getBilanTemplateContext } from '../../src/components/bilan/bilanTemplateContext.ts';
+import { updateCertificateColors } from '../../src/components/classes/documents/certificateColors.ts';
 
 test('propose les impressions vérifiées pour chaque classe et année Sully', () => {
   for (const year of ['2024-2025', '2025-2026', '2026-2027']) {
@@ -114,6 +115,23 @@ test('les certificats de scolarité et de radiation affichent la signature avant
     assert.match(html, /Alice &lt;Test&gt;/);
     assert.match(html, /<div class="signature">[\s\S]*?<img src="\/assets\/signature-directrice\.jpg"[\s\S]*?<p[^>]*>RAMANANIRAINY Norotahiana<\/p>/);
   }
+});
+
+test('les certificats appliquent le bleu demandé sans modifier les autres couleurs ou documents', () => {
+  for (const id of ['certificat-scolarite', 'certificat-radiation']) {
+    const code = getDefaultTemplate(id).code;
+    assert.doesNotMatch(code, /#09438a/i);
+    assert.equal((code.match(/#2097bf/gi) || []).length, 4);
+    const saved = '<style>.page { border: 5px solid #09438A; color: #123456; }</style>'
+      + '<p style="color:#09438a">#09438a</p>';
+    assert.equal(updateCertificateColors(id, saved),
+      '<style>.page { border: 5px solid #2097bf; color: #123456; }</style>'
+      + '<p style="color:#2097bf">#09438a</p>');
+    assert.equal(updateCertificateColors(id, '<style>.x { color: #09438aff }</style>'),
+      '<style>.x { color: #09438aff }</style>');
+  }
+  const other = '<style>.page { color: #09438a; }</style>';
+  assert.equal(updateCertificateColors('bilan-acquis', other), other);
 });
 
 test('ne devine pas la configuration des années ou établissements non vérifiés', () => {

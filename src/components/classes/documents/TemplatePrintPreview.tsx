@@ -9,6 +9,7 @@ import type { StudentOverview } from '../../../services/api/studentApi';
 import { getBilanTemplateContext } from '../../bilan/bilanTemplateContext';
 import { applyBadgePhotoCrop, DEFAULT_BADGE_CROP } from '../../badges/badgePhotoCrop';
 import { ensureCertificateSignature } from './certificateSignature';
+import { updateCertificateColors } from './certificateColors';
 import type { BadgePhotoCrop } from '../../../types/student';
 
 type DocumentStudent = Student | StudentOverview;
@@ -119,7 +120,7 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
       ]);
       const code = template.code.trim() || getDefaultTemplate(templateId)?.code;
       if (!code) throw new Error('Ce modèle est vide.');
-      const renderer = twig.twig({ data: code, autoescape: true, rethrow: true });
+      const renderer = twig.twig({ data: updateCertificateColors(templateId, code), autoescape: true, rethrow: true });
       const today = new Date().toLocaleDateString('fr-FR');
       const documents = students.map(student => {
         const document = new DOMParser().parseFromString(renderer.render({

@@ -194,7 +194,7 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
   body { font-family: 'Times New Roman', serif; font-size: 12px; margin: 0; padding: 0; }
   .page {
     width: 20cm; min-height: 14cm;
-    border: 5px solid #09438a;
+    border: 5px solid #2097bf;
     border-radius: 10px;
     background: #ffffff;
     padding: 0;
@@ -209,13 +209,13 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
   }
   .school-name {
     font-size: 18px; font-weight: bold;
-    color: #09438a; text-transform: uppercase;
+    color: #2097bf; text-transform: uppercase;
     margin-bottom: 4px;
   }
   .school-info { font-size: 10px; line-height: 1.4; color: #333; }
   .title {
     text-align: center; font-weight: bold;
-    font-size: 13px; color: #09438a;
+    font-size: 13px; color: #2097bf;
     margin: 10px 0 8px;
     text-transform: uppercase;
   }
@@ -223,7 +223,7 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
   .intro { font-size: 12px; margin-bottom: 8px; }
   ul { margin: 4px 0; padding-left: 1cm; font-size: 12px; line-height: 1.5; }
   ul li { margin-bottom: 1px; }
-  strong { color: #09438a; }
+  strong { color: #2097bf; }
   .signature { text-align: right; margin-right: 20px; margin-top: 12px; padding-bottom: 12px; }
   @media print {
     body, html { overflow: hidden; }
@@ -291,7 +291,7 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
   body { font-family: 'Times New Roman', serif; font-size: 12px; margin: 0; padding: 0; }
   .page {
     width: 20cm; min-height: 14cm;
-    border: 5px solid #09438a;
+    border: 5px solid #2097bf;
     border-radius: 10px;
     background: #ffffff;
     padding: 0;
@@ -306,13 +306,13 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
   }
   .school-name {
     font-size: 18px; font-weight: bold;
-    color: #09438a; text-transform: uppercase;
+    color: #2097bf; text-transform: uppercase;
     margin-bottom: 4px;
   }
   .school-info { font-size: 10px; line-height: 1.4; color: #333; }
   .title {
     text-align: center; font-weight: bold;
-    font-size: 13px; color: #09438a;
+    font-size: 13px; color: #2097bf;
     margin: 10px 0 8px;
     text-transform: uppercase;
   }
@@ -320,7 +320,7 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
   .intro { font-size: 12px; margin-bottom: 8px; }
   ul { margin: 4px 0; padding-left: 1cm; font-size: 12px; line-height: 1.5; }
   ul li { margin-bottom: 1px; }
-  strong { color: #09438a; }
+  strong { color: #2097bf; }
   .signature { text-align: right; margin-right: 20px; margin-top: 12px; padding-bottom: 12px; }
   @media print {
     body, html { overflow: hidden; }
