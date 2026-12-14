@@ -1,7 +1,9 @@
 {
-  "name": "vite-react-typescript-starter",
+  "name": "college-sully",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Gestion scolaire Collège Sully — clients Web et Windows",
+  "author": "Collège Sully",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +11,9 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "start": "node server/index.js",
-    "dev:server": "node --watch server/index.js"
+    "dev:server": "node --watch server/index.js",
+    "desktop": "electron .",
+    "desktop:win": "npm run build && electron-builder --win nsis"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.82.0",
@@ -47,6 +51,37 @@
     "tailwindcss": "^3.4.1",
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.3.0",
-    "vite": "^5.4.11"
+    "vite": "^5.4.11",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "main": "electron/main.cjs",
+  "build": {
+    "publish": null,
+    "appId": "mg.collegesully.desktop",
+    "productName": "Collège Sully",
+    "directories": {
+      "output": "release"
+    },
+    "artifactName": "College-Sully-Setup.${ext}",
+    "files": [
+      "electron/**/*",
+      "public/assets/logo-sully.png",
+      "public/assets/logo-sully.ico",
+      "package.json",
+      "!node_modules/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "public/assets/logo-sully.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Collège Sully",
+      "uninstallDisplayName": "Collège Sully"
+    }
   }
 }

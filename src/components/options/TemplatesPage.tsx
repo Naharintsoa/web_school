@@ -275,7 +275,7 @@ function EditorPanel({ template, onSaved }: EditorPanelProps) {
             ref={iframeRef}
             title="Aperçu du template"
             className="w-full h-full border-0 bg-white"
-            sandbox="allow-scripts allow-same-origin"
+            sandbox="allow-scripts"
           />
         )}
       </div>

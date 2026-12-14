@@ -6,6 +6,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { AuthSession, Permission } from '../types/auth';
 import { apiFetch } from '../services/api/client';
+import { connectDataSync, disconnectDataSync } from '../services/dataSync';
 import {
   loginUser,
   logoutUser,
@@ -35,6 +36,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .catch(() => setSession(null))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!session) {
+      disconnectDataSync();
+      return;
+    }
+    connectDataSync();
+    return disconnectDataSync;
+  }, [session]);
 
   const login = useCallback(async (username: string, password: string): Promise<boolean> => {
     const s = await loginUser(username, password);

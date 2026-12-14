@@ -23,6 +23,16 @@ function authorizeSocket(socket, next) {
   });
 }
 
+function authorizeSyncSocket(socket, next) {
+  parseCookies(socket.request, {}, () => {
+    const response = {
+      status() { return this; },
+      json(body) { next(new Error(body.message)); },
+    };
+    void requireAuth(socket.request, response, next);
+  });
+}
+
 export function attachSocketIO(app, allowedOrigin) {
   const httpServer = createServer(app);
 
@@ -34,6 +44,17 @@ export function attachSocketIO(app, allowedOrigin) {
   });
 
   io.use(authorizeSocket);
+  const dataSync = io.of('/sync');
+  dataSync.use(authorizeSyncSocket);
+  dataSync.on('connection', socket => {
+    const clientId = socket.handshake.auth?.clientId;
+    if (typeof clientId === 'string' && /^[\w-]{1,80}$/.test(clientId)) {
+      socket.join(`client:${clientId}`);
+    }
+    socket.emit('sync:ready');
+  });
+  app.locals.dataSync = dataSync;
+
   io.on('connection', socket => {
     socket.use((_packet, next) => authorizeSocket(socket, error => {
       if (error) {

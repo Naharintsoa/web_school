@@ -3,10 +3,11 @@
  * Affiche le titre de la page, le profil utilisateur,
  * et la cloche de notification (superadmin uniquement).
  */
-import { Menu } from 'lucide-react';
+import { Menu, RefreshCw, Wifi, WifiOff } from 'lucide-react';
 import { useAuthContext } from '../../contexts/AuthContext';
 import { useLoginNotifications } from '../../hooks/useLoginNotifications';
 import { NotificationBell } from './NotificationBell';
+import { clearDataSyncNotice, useDataSyncStatus } from '../../services/dataSync';
 
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Tableau de bord',
@@ -37,6 +38,7 @@ export function Header({ userName, role, activePath, onMenuClick }: HeaderProps)
 
   const { notifications, unreadCount, markAllRead, clearAll } =
     useLoginNotifications(isSuperAdmin);
+  const { status, refreshRequired } = useDataSyncStatus();
 
   const pageTitle = PAGE_TITLES[activePath] ?? 'Collège Sully';
   const roleLabel = ROLE_LABELS[role] ?? role;
@@ -58,6 +60,35 @@ export function Header({ userName, role, activePath, onMenuClick }: HeaderProps)
 
         {/* Droite : cloche (superadmin) + profil */}
         <div className="flex items-center space-x-2">
+          <div
+            className={`flex items-center gap-1 text-xs ${
+              status === 'connected' ? 'text-emerald-700' : 'text-amber-700'
+            }`}
+            role="status"
+            aria-live="polite"
+          >
+            {status === 'connected' ? <Wifi size={14} /> : <WifiOff size={14} />}
+            <span className="hidden sm:inline">
+              {status === 'connected' ? 'Serveur connecté' :
+                status === 'connecting' ? 'Connexion au serveur…' : 'Serveur déconnecté'}
+            </span>
+          </div>
+          {refreshRequired && (
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm('Recharger les données depuis le serveur ? Les modifications non enregistrées seront perdues.')) {
+                  clearDataSyncNotice();
+                  window.location.reload();
+                }
+              }}
+              className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100"
+              title="Des données ont changé sur le serveur. Actualisez pour les recharger."
+            >
+              <RefreshCw size={13} />
+              Actualiser
+            </button>
+          )}
           {isSuperAdmin && (
             <NotificationBell
               notifications={notifications}

@@ -23,6 +23,10 @@ export class ApiClient {
   private cacheBytes = 0;
   private generation = 0;
 
+  invalidateCache(): void {
+    this.invalidate();
+  }
+
   constructor(baseUrl: string) {
     this.baseUrl = baseUrl;
   }
@@ -53,6 +57,16 @@ export class ApiClient {
 
   private async send(path: string, options: RequestInit, etag?: string): Promise<Response> {
     const headers = new Headers(options.headers);
+    if (typeof window !== 'undefined') {
+      let clientId = window.sessionStorage.getItem('sully-client-id');
+      if (!clientId) {
+        clientId = window.crypto.randomUUID
+          ? window.crypto.randomUUID()
+          : Array.from(window.crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16)).join('');
+        window.sessionStorage.setItem('sully-client-id', clientId);
+      }
+      headers.set('X-Client-Id', clientId);
+    }
     if (!headers.has('Content-Type') && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
     if (etag) {
       headers.set('If-None-Match', etag);

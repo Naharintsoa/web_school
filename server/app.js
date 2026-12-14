@@ -21,6 +21,7 @@ import classTeachersRoutes from './routes/class-teachers.js';
 import examRoutes from './routes/exams.js';
 import backupRoutes from './routes/backups.js';
 import { requireAuth, requireAnyPermission, denyUnlinkedParent } from './middleware/auth.js';
+import { apiChangeMiddleware } from './dataSync.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DEV_ORIGIN = 'http://localhost:5173';
@@ -28,6 +29,7 @@ export const app = express();
 
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
+app.use(apiChangeMiddleware(app));
 
 if (process.env.NODE_ENV !== 'production') {
   app.use(cors({ origin: DEV_ORIGIN, credentials: true, exposedHeaders: ['ETag'] }));

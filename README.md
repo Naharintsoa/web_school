@@ -40,14 +40,44 @@ payant avant d'y saisir des données réelles.
 La connexion PostgreSQL en production désactive actuellement la vérification
 du certificat TLS ; vérifier et corriger ce point avant la mise en production.
 
+### Application Windows (Electron)
+
+Le client Windows est un shell Electron qui ouvre le même site HTTPS que la
+version Web. Il n'embarque ni backend Node, ni identifiants PostgreSQL, ni base
+locale ; les comptes, rôles et données restent gérés par le serveur central.
+L'adresse par défaut est `https://web-school-izrk.onrender.com/`. En
+développement, `SULLY_SERVER_URL` peut la remplacer ; une URL non HTTPS est
+refusée dans une application empaquetée.
+
+Après `npm ci`, compiler l'installateur Windows depuis Windows avec
+`npm run desktop:win`. Le fichier NSIS est produit dans `release/` ; il crée un
+raccourci Bureau et Menu Démarrer et prend en charge la désinstallation.
+Déployer d'abord les modifications du serveur Node et du frontend sur Render
+pour activer la synchronisation ; l'installateur utilise ensuite ce même site.
+`npm run desktop` lance le shell avec l'URL de production. Pour tester une
+instance de développement, définir `SULLY_SERVER_URL=http://localhost:5173`
+avant de lancer `npm run desktop`.
+
+L'installateur est actuellement non signé. Il faut un certificat de signature
+de code Windows pour distribuer une version de confiance et activer les mises à
+jour automatiques ; aucun mécanisme de mise à jour automatique n'est activé
+tant que ce certificat n'est pas disponible. Une nouvelle version doit pour
+l'instant être distribuée et installée manuellement.
+
 Après `npm run build`, exécuter les tests serveur avec
 `node --test server\tests\deployment.test.js server\tests\auth-and-students.test.js server\tests\db-initialization.test.js`.
 
 Le client conserve en mémoire certaines réponses API et les revalide auprès du
 serveur avant chaque réutilisation. Les lectures simultanées identiques sont
 regroupées ; les écritures invalident le cache et ne sont pas rejouées en cas
-d'erreur réseau. Ce mécanisme ne rafraîchit pas automatiquement les pages déjà
-ouvertes et ne fournit pas de synchronisation hors ligne.
+d'erreur réseau. Socket.IO authentifié signale désormais aux autres clients les
+écritures API réussies et les reconnexions ; l'en-tête indique l'état du serveur
+et propose un rechargement explicite. Les vues ouvertes ne sont pas encore
+réconciliées automatiquement et une actualisation peut perdre un formulaire
+non enregistré. Aucune file d'écritures hors ligne n'est fournie. Ces
+notifications sont diffusées par l'instance Node en cours ; un déploiement
+horizontal multi-instance exige un adaptateur partagé Socket.IO (par exemple
+Redis) ou une diffusion PostgreSQL.
 Avec Node 22, tester le cache avec
 `node --experimental-strip-types --test server\tests\api-client-cache.test.js`.
 
