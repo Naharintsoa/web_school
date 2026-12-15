@@ -179,7 +179,7 @@ test('les certificats affichent uniquement quatre coins décoratifs', () => {
     assert.doesNotMatch(code, /outline:\s*[^;]*solid/i);
     assert.match(style, /border:\s*2px dashed #2097bf !important;\s*outline:\s*0 !important/);
     assert.match(style, /background-image:\s*linear-gradient\(#2097bf, #2097bf\)(?:,\s*linear-gradient\(#2097bf, #2097bf\)){7} !important/);
-    assert.match(style, /background-size:\s*24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px !important/);
+    assert.match(style, /background-size:\s*40px 4px, 4px 40px, 40px 4px, 4px 40px, 40px 4px, 4px 40px, 40px 4px, 4px 40px !important/);
   }
   assert.equal(getCertificateLayoutStyle('certificat-identite'), '');
   assert.equal(getCertificateLayoutStyle('bilan-acquis'), '');

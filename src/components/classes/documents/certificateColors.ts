@@ -8,7 +8,7 @@ export function getCertificateLayoutStyle(templateId: string): string {
            linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
            linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf) !important;
          background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom !important;
-         background-size: 24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px !important;
+         background-size: 40px 4px, 4px 40px, 40px 4px, 4px 40px, 40px 4px, 4px 40px, 40px 4px, 4px 40px !important;
          background-repeat: no-repeat !important; background-origin: border-box !important; background-clip: border-box !important;
        }
        body .page .header { position: relative; padding: 6px 16px 4px !important; }

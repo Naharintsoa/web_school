@@ -202,7 +202,7 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
       linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
       linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf);
     background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
-    background-size: 24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px;
+    background-size: 40px 4px, 4px 40px, 40px 4px, 4px 40px, 40px 4px, 4px 40px, 40px 4px, 4px 40px;
     background-repeat: no-repeat;
     background-origin: border-box;
     background-clip: border-box;
@@ -314,7 +314,7 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
       linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
       linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf);
     background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
-    background-size: 24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px;
+    background-size: 40px 4px, 4px 40px, 40px 4px, 4px 40px, 40px 4px, 4px 40px, 40px 4px, 4px 40px;
     background-repeat: no-repeat;
     background-origin: border-box;
     background-clip: border-box;
