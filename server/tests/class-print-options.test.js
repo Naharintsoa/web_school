@@ -169,12 +169,17 @@ test('les certificats appliquent le bleu demandé sans modifier les autres coule
   assert.equal(updateCertificateColors('bilan-acquis', other), other);
 });
 
-test('les certificats associent bordure discontinue et cadre extérieur continu', () => {
+test('les certificats affichent uniquement quatre coins décoratifs', () => {
   for (const id of ['certificat-scolarite', 'certificat-radiation']) {
-    assert.match(getDefaultTemplate(id).code, /border:\s*2px dashed #2097bf/);
-    assert.match(getDefaultTemplate(id).code, /outline:\s*1px solid #2097bf;\s*outline-offset:\s*3px/);
-    assert.match(getCertificateLayoutStyle(id), /border:\s*2px dashed #2097bf !important/);
-    assert.match(getCertificateLayoutStyle(id), /outline:\s*1px solid #2097bf !important;\s*outline-offset:\s*3px !important/);
+    const code = getDefaultTemplate(id).code;
+    const style = getCertificateLayoutStyle(id);
+    assert.match(code, /border:\s*0;/);
+    assert.match(code, /outline:\s*0;/);
+    assert.match(code, /background-image:\s*linear-gradient\(#2097bf, #2097bf\)(?:,\s*linear-gradient\(#2097bf, #2097bf\)){7}/);
+    assert.doesNotMatch(code, /border:\s*[^;]*(?:dashed|dotted)|outline:\s*[^;]*solid/i);
+    assert.match(style, /border:\s*0 !important;\s*outline:\s*0 !important/);
+    assert.match(style, /background-image:\s*linear-gradient\(#2097bf, #2097bf\)(?:,\s*linear-gradient\(#2097bf, #2097bf\)){7} !important/);
+    assert.match(style, /background-size:\s*24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px !important/);
   }
   assert.equal(getCertificateLayoutStyle('certificat-identite'), '');
   assert.equal(getCertificateLayoutStyle('bilan-acquis'), '');

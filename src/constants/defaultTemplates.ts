@@ -194,11 +194,17 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
   body { font-family: 'Times New Roman', serif; font-size: 12px; margin: 0; padding: 0; }
   .page {
     width: 20cm; min-height: 14cm;
-    border: 2px dashed #2097bf;
-    outline: 1px solid #2097bf;
-    outline-offset: 3px;
-    border-radius: 10px;
-    background: #ffffff;
+    border: 0;
+    outline: 0;
+    background-color: #ffffff;
+    background-image: linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
+      linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
+      linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
+      linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf);
+    background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
+    background-size: 24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px;
+    background-repeat: no-repeat;
+    border-radius: 0;
     padding: 0;
     box-sizing: border-box;
     margin: 25px;
@@ -298,11 +304,17 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
   body { font-family: 'Times New Roman', serif; font-size: 12px; margin: 0; padding: 0; }
   .page {
     width: 20cm; min-height: 14cm;
-    border: 2px dashed #2097bf;
-    outline: 1px solid #2097bf;
-    outline-offset: 3px;
-    border-radius: 10px;
-    background: #ffffff;
+    border: 0;
+    outline: 0;
+    background-color: #ffffff;
+    background-image: linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
+      linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
+      linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
+      linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf);
+    background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
+    background-size: 24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px;
+    background-repeat: no-repeat;
+    border-radius: 0;
     padding: 0;
     box-sizing: border-box;
     margin: 25px;
