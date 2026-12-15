@@ -192,7 +192,7 @@ test('les certificats réduisent l’en-tête pour dégager de l’espace', () =
     assert.match(code, /font-size:\s*16px; font-weight:\s*bold/);
     assert.match(code, /school-info\s*\{[^}]*line-height:\s*1\.2/);
     const style = getCertificateLayoutStyle(id);
-    assert.match(style, /\.header\s*\{[^}]*padding:\s*6px 16px 4px !important/);
+    assert.match(style, /\.header\s*\{[^}]*padding:\s*6px 26px 4px !important/);
     assert.match(style, /\.school-info\s*\{\s*line-height:\s*1\.2 !important/);
   }
 });

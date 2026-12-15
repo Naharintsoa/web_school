@@ -1,7 +1,8 @@
 export function getCertificateLayoutStyle(templateId: string): string {
   return templateId === 'certificat-scolarite' || templateId === 'certificat-radiation'
     ? `body .page {
-         border: 2px dashed #2097bf !important; outline: 0 !important; outline-offset: 0 !important; border-radius: 0 !important; padding-top: 14px !important;
+         border: 2px dashed #2097bf !important; outline: 0 !important; outline-offset: 0 !important; border-radius: 0 !important; padding: 26px 0 20px !important; position: relative !important;
+         -webkit-print-color-adjust: exact; print-color-adjust: exact;
          background-color: #fff !important;
          background-image: linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
            linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
@@ -11,8 +12,19 @@ export function getCertificateLayoutStyle(templateId: string): string {
          background-size: 40px 4px, 4px 40px, 40px 4px, 4px 40px, 40px 4px, 4px 40px, 40px 4px, 4px 40px !important;
          background-repeat: no-repeat !important; background-origin: border-box !important; background-clip: border-box !important;
        }
-       body .page .header { position: relative; padding: 6px 16px 4px !important; }
-       body .page .certificate-logo { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; object-fit: contain; }
+       body .page::before { content: ""; position: absolute; inset: 12px; border: 1px dashed #2097bf; pointer-events: none; }
+       body .page::after {
+         content: ""; position: absolute; inset: 12px; pointer-events: none;
+         background-image: linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
+           linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
+           linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
+           linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf);
+         background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
+         background-size: 22px 2px, 2px 22px, 22px 2px, 2px 22px, 22px 2px, 2px 22px, 22px 2px, 2px 22px;
+         background-repeat: no-repeat;
+       }
+       body .page .header { position: relative; padding: 6px 26px 4px !important; }
+       body .page .certificate-logo { position: absolute; left: 26px; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; object-fit: contain; }
        body .page .school-name { font-size: 16px !important; margin-bottom: 2px !important; }
        body .page .school-info { line-height: 1.2 !important; }
        body .page .title { font-size: 15px !important; }
