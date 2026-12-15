@@ -11,6 +11,7 @@ import { applyBadgePhotoCrop, DEFAULT_BADGE_CROP } from '../../badges/badgePhoto
 import { ensureCertificateSignature } from './certificateSignature';
 import { ensureCertificateLogo } from './certificateLogo';
 import { getCertificateLayoutStyle, updateCertificateColors } from './certificateColors';
+import { badgePerPage, certificatePerPage, isCustomBadge, isCustomCertificate } from './customDocument';
 import type { BadgePhotoCrop } from '../../../types/student';
 
 type DocumentStudent = Student | StudentOverview;
@@ -65,18 +66,23 @@ interface TemplatePrintPreviewProps {
   badgeCrops?: Record<string, BadgePhotoCrop>;
   badgeControls?: ReactNode;
   canPrint?: boolean;
-  onBadgeFrameStatus?: (supported: boolean) => void;
+  onBadgeFrameStatus?: (supported: boolean, custom: boolean) => void;
   selectedBadgeId?: string;
+  previewCode?: string;
+  embedded?: boolean;
 }
 
 export function TemplatePrintPreview({ templateId, students, schoolYear, onClose, autoPrint = false,
-  duplicateCertificate = false, badgeCrops, badgeControls, canPrint = true, onBadgeFrameStatus, selectedBadgeId }: TemplatePrintPreviewProps) {
+  duplicateCertificate = false, badgeCrops, badgeControls, canPrint = true, onBadgeFrameStatus, selectedBadgeId,
+  previewCode, embedded = false }: TemplatePrintPreviewProps) {
   const { currentSchool } = useSchool();
   const [content, setContent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [imageWarning, setImageWarning] = useState(false);
   const [layoutWarning, setLayoutWarning] = useState(false);
+  const [customCertificate, setCustomCertificate] = useState(false);
+  const [customBadge, setCustomBadge] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
   const autoPrintStarted = useRef(false);
 
@@ -89,8 +95,8 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
         supported = false;
       }
     });
-    onBadgeFrameStatus?.(supported);
-  }, [templateId, badgeCrops, students, onBadgeFrameStatus]);
+    onBadgeFrameStatus?.(supported, customBadge);
+  }, [templateId, badgeCrops, students, onBadgeFrameStatus, customBadge]);
 
   useEffect(() => {
     if (ready) updateBadgePhotos();
@@ -117,12 +123,14 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
         throw new Error("Impossible de vérifier l'établissement, la classe ou l'année scolaire de tous les élèves sélectionnés.");
       }
       const [template, twig] = await Promise.all([
-        templateService.get(templateId),
+        previewCode === undefined ? templateService.get(templateId) : Promise.resolve({ code: previewCode }),
         loadRenderer(),
       ]);
-      const code = template.code.trim() || getDefaultTemplate(templateId)?.code;
-      if (!code) throw new Error('Ce modèle est vide.');
-      const renderer = twig.twig({ data: updateCertificateColors(templateId, code), autoescape: true, rethrow: true });
+      const code = previewCode === undefined ? template.code.trim() || getDefaultTemplate(templateId)?.code : previewCode;
+      if (!code?.trim()) throw new Error('Ce modèle est vide.');
+      const customBadgeCode = isCustomBadge(templateId, code);
+      const custom = isCustomCertificate(templateId, code) || customBadgeCode;
+      const renderer = twig.twig({ data: custom ? code : updateCertificateColors(templateId, code), autoescape: true, rethrow: true });
       const today = new Date().toLocaleDateString('fr-FR');
       const documents = students.map(student => {
         const document = new DOMParser().parseFromString(renderer.render({
@@ -133,7 +141,7 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
             logoUrl: '/assets/logo-sully.png',
           },
         }), 'text/html');
-        if (isSchoolCertificate) {
+        if (isSchoolCertificate && !custom) {
           ensureCertificateLogo(document);
           ensureCertificateSignature(document);
         }
@@ -149,18 +157,35 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
       const isReforestation = templateId === 'certificat-reboisement';
       const isBilan = templateId === 'bilan-acquis';
       const isSinglePage = templateId === 'releve-cp-couverture' || isCpReport || isBilan;
-      const perPage = isBadge ? 8 : isReforestation ? 2 : isSchoolCertificate ? 2 : isSinglePage ? 1 : 4;
+      const defaultPerPage = isBadge ? 8 : isReforestation ? 2 : isSchoolCertificate ? 2 : isSinglePage ? 1 : 4;
+      const perPage = custom && documents[0]
+        ? (customBadgeCode ? badgePerPage(documents[0], defaultPerPage) : certificatePerPage(documents[0], defaultPerPage))
+        : defaultPerPage;
       for (let i = 0; i < printedDocuments.length; i += perPage) {
         const cells = printedDocuments.slice(i, i + perPage)
-          .map(document => `<div class="print-cell">${document.body.innerHTML}</div>`).join('');
+          .map(document => {
+            if (!custom) return `<div class="print-cell">${document.body.innerHTML}</div>`;
+            const cell = document.createElement('div');
+            cell.className = 'print-cell';
+            for (const name of ['style', 'dir', 'lang']) {
+              const value = document.body.getAttribute(name);
+              if (value !== null) cell.setAttribute(name, value);
+            }
+            cell.className += ` ${document.body.className}`;
+            cell.innerHTML = document.body.innerHTML;
+            return cell.outerHTML;
+          }).join('');
         const pageClass = isBadge ? ' badges' : isReforestation ? ' reboisement' :
           isSchoolCertificate ? ' certificates' : isBilan ? ' single bilan' : isSinglePage ? ' single' : '';
         pages.push(`<section class="print-page${pageClass}">${cells}</section>`);
       }
-      if (active) setContent(`<!doctype html><html><head><meta charset="utf-8">
+      if (active) {
+        setCustomCertificate(isCustomCertificate(templateId, code));
+        setCustomBadge(customBadgeCode);
+        setContent(`<!doctype html><html><head><meta charset="utf-8">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; font-src 'self' data:; base-uri 'none'; form-action 'none'">
-        ${styles}<style>
-          ${getCertificateLayoutStyle(templateId)}
+        ${custom ? '' : styles}<style>
+          ${custom ? '' : getCertificateLayoutStyle(templateId)}
           html,body { margin: 0; padding: 0; background: #e5e7eb; }
           .print-page { width:210mm; min-height:297mm; box-sizing:border-box; padding:7mm; margin:0 auto 12px; background:white; display:grid; grid-template-columns:repeat(2,1fr); grid-auto-rows:135mm; align-content:start; }
           .print-page.single { grid-template-columns:minmax(0,1fr); grid-auto-rows:283mm; }
@@ -172,15 +197,16 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
           .print-page.reboisement .print-cell { height:100%; min-height:0; overflow:hidden; }
           .print-page.certificates { height:297mm; min-height:0; grid-template-columns:minmax(0,1fr); grid-template-rows:repeat(2,minmax(0,1fr)); gap:4mm; padding:6mm 0 4mm; }
           .print-page.certificates .print-cell { min-height:0; display:flex; justify-content:center; align-items:center; }
-          .print-page.certificates .page { width:190mm !important; height:140mm !important; min-height:0 !important; margin:0 !important; page-break-before:avoid !important; break-before:avoid !important; }
+          ${custom ? '' : '.print-page.certificates .page { width:190mm !important; height:140mm !important; min-height:0 !important; margin:0 !important; page-break-before:avoid !important; break-before:avoid !important; }'}
           @media print { @page { size:A4 portrait; margin:0; } html,body { background:white; } .print-page { margin:0; break-after:page; } .print-page:last-child { break-after:auto; } }
-        </style></head><body>${pages.join('')}</body></html>`);
+        </style>${custom ? styles : ''}</head><body>${pages.join('')}</body></html>`);
+      }
     }
     prepare().catch(err => {
       if (active) setError(err instanceof Error ? err.message : 'Erreur lors du chargement du modèle.');
     });
     return () => { active = false; };
-  }, [templateId, students, schoolYear, currentSchool, duplicateCertificate]);
+  }, [templateId, students, schoolYear, currentSchool, duplicateCertificate, previewCode]);
 
   useEffect(() => {
     if (!autoPrint || !ready || error || autoPrintStarted.current) return;
@@ -190,8 +216,8 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
   }, [autoPrint, ready, error, onClose]);
 
   return (
-    <div className="fixed inset-0 z-[70] bg-slate-100 flex flex-col">
-      <div className="flex items-center justify-between gap-3 bg-white border-b px-4 py-3">
+    <div className={embedded ? 'h-full bg-slate-100 flex flex-col' : 'fixed inset-0 z-[70] bg-slate-100 flex flex-col'}>
+      {!embedded && <div className="flex items-center justify-between gap-3 bg-white border-b px-4 py-3">
         <div>
           <p className="font-semibold text-slate-800">Aperçu avant impression</p>
           <p className="text-xs text-slate-500">{students.length} élève(s)</p>
@@ -204,7 +230,7 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
           <button type="button" onClick={onClose} aria-label="Fermer l'aperçu" className="p-2 text-slate-600"><X size={20} /></button>
         </div>
         {badgeControls}
-      </div>
+      </div>}
       {imageWarning && (
         <p role="alert" className="bg-amber-50 px-4 py-2 text-sm text-amber-800">
           Certaines images ne peuvent pas être chargées ; vérifiez l'aperçu avant d'imprimer.
@@ -222,7 +248,7 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
             const images = frame.current?.contentDocument?.querySelectorAll('img');
             setImageWarning(images ? Array.from(images).some(image => !image.complete || image.naturalWidth === 0) : false);
             const cells = frame.current?.contentDocument?.querySelectorAll('.print-cell');
-            if ((templateId === 'certificat-scolarite' || templateId === 'certificat-radiation') &&
+            if (!customCertificate && (templateId === 'certificat-scolarite' || templateId === 'certificat-radiation') &&
               cells && Array.from(cells).some(cell => {
                 const logo = cell.querySelector<HTMLImageElement>('.page .header img');
                 return !logo || !logo.complete || logo.naturalWidth === 0;
@@ -231,7 +257,7 @@ export function TemplatePrintPreview({ templateId, students, schoolYear, onClose
               setReady(false);
               return;
             }
-            if ((templateId === 'certificat-scolarite' || templateId === 'certificat-radiation') &&
+            if (!customCertificate && (templateId === 'certificat-scolarite' || templateId === 'certificat-radiation') &&
               cells && Array.from(cells).some(cell => {
                 const signature = cell.querySelector<HTMLImageElement>('.signature img');
                 return !signature || !signature.complete || signature.naturalWidth === 0;

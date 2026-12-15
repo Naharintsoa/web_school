@@ -118,6 +118,39 @@ Les variables du bilan comprennent `student`, `schoolYear`, `school.logoUrl`,
 `bilan.fullName`, `bilan.dateOfBirth` et `bilan.careerGrid` (cycles et classes).
 Les modèles personnalisés sont conservés en base lors du redémarrage ; utiliser
 Réinitialiser dans Templates pour retrouver le modèle par défaut.
+Pour personnaliser entièrement un certificat, ouvrir son modèle dans
+Options > Templates, puis choisir **Personnalisation complète**. Le code
+HTML, les styles CSS et les expressions Twig deviennent modifiables ; l'aperçu
+utilise la même mise en page que l'impression. Les modèles non convertis
+conservent leur rendu historique. Avant d'enregistrer un ancien modèle converti,
+vérifier que son code contient bien le logo et la signature souhaités : ils ne
+sont plus ajoutés automatiquement. Conserver le commentaire
+`<!-- sully:custom-certificate -->` pour rester en mode personnalisable.
+
+Pour le badge, choisir également **Personnalisation complète** dans son
+template et conserver `<!-- sully:custom-badge -->`. L'aperçu utilise une photo
+fictive et le même rendu que l'impression ; enregistrer pour appliquer les
+changements. La pagination reste à huit badges par feuille par défaut ; on peut
+ajouter dans `<head>` `<meta name="sully-badges-per-page" content="1">`
+(de 1 à 8) puis adapter `.print-page.badges` et `.print-cell` dans le CSS.
+Les badges non convertis conservent leur mise en page existante.
+
+Les variables disponibles comprennent `student.firstName`, `student.lastName`,
+`student.birthCity`, `student.dateOfBirth`, `student.grade`,
+`student.matricule`, `student.enrollmentDate`,
+`student.parentInfo.fatherName`, `student.parentInfo.motherName`,
+`school.name`, `school.logoUrl`, `schoolYear` et `today`. Twig permet aussi
+les conditions et les boucles. La syntaxe Twig est vérifiée à l'enregistrement ;
+consulter l'aperçu pour les erreurs de rendu et de mise en page.
+
+Les certificats conservent par défaut leur nombre habituel par feuille. Pour
+le modifier, ajouter dans `<head>` par exemple
+`<meta name="sully-certificates-per-page" content="1">` (de 1 à 8), et adapter
+dans le CSS du modèle les classes `.print-page`, `.print-cell` et, pour les
+certificats de scolarité ou radiation, `.print-page.certificates` et `.page`.
+Les règles `@page` peuvent définir les dimensions et l'orientation à imprimer.
+Les images et polices doivent être locales ou intégrées en `data:` ; les
+scripts et ressources externes sont bloqués dans le document imprimable.
 L'aperçu des modèles n'exécute pas de scripts et bloque les images externes ;
 il signale les images indisponibles et les documents trop grands pour une case.
 Dans l'aperçu des badges, choisissez un élève puis réglez zoom et cadrage
@@ -125,7 +158,10 @@ horizontal/vertical. Enregistrez avant de changer d'élève ou d'imprimer.
 Les cadrages sont conservés en base par élève, y compris lors de la promotion
 et de la restauration d'une archive ; leur modification exige `students:edit`.
 Un modèle de badge personnalisé doit placer la photo dans `.badge-photo`
-avec une balise `img` pour que le cadrage fonctionne. Le même aperçu sert
+avec une balise `img` pour que le cadrage fonctionne ; le cadrage contrôle
+la position et le zoom de cette image. En mode entièrement personnalisable,
+un modèle sans ce cadre peut être imprimé après avertissement, mais les
+réglages de cadrage ne lui sont pas appliqués. Le même aperçu sert
 à l'impression ou à l'enregistrement en PDF.
 Tester les options par classe avec
 `node --experimental-strip-types --test server\tests\class-print-options.test.js`.

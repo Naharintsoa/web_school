@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Student } from '../../types';
 import type { BadgePhotoCrop } from '../../types/student';
 import { useAuthContext } from '../../contexts/AuthContext';
@@ -25,7 +25,13 @@ export function BadgePreview({ students, onClose }: BadgePreviewProps) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [supported, setSupported] = useState(true);
+  const [customBadge, setCustomBadge] = useState(false);
   const [attempt, setAttempt] = useState(0);
+
+  const handleFrameStatus = useCallback((frameSupported: boolean, custom: boolean) => {
+    setSupported(frameSupported);
+    setCustomBadge(custom);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -116,13 +122,15 @@ export function BadgePreview({ students, onClose }: BadgePreviewProps) {
       </button>
       {!selected?.photoUrl && <span className="text-sm text-slate-500">Cet élève n’a pas de photo.</span>}
       {!hasPermission('students:edit') && <span className="text-sm text-slate-500">Modification réservée aux utilisateurs autorisés.</span>}
-      {!supported && <span role="alert" className="text-sm text-rose-700">Le modèle doit contenir une image dans un élément .badge-photo pour cadrer les photos.</span>}
+      {!supported && <span role="alert" className="text-sm text-rose-700">Le modèle doit contenir une image dans un élément .badge-photo pour cadrer les photos.
+        {customBadge && ' Impression possible, mais les photos sans cadre compatible ne seront pas cadrées. Vérifiez l’aperçu.'}
+      </span>}
       {error && <span role="alert" className="text-sm text-rose-700">{error}</span>}
       {dirty && <span className="text-sm text-amber-700">Enregistrez ou annulez avant d’imprimer ou de changer d’élève.</span>}
     </div>
   );
 
   return <TemplatePrintPreview templateId="badge" students={preparedStudents} schoolYear={currentYear}
-    onClose={close} badgeCrops={crops} badgeControls={controls} canPrint={!dirty && !saving && supported}
-    onBadgeFrameStatus={setSupported} selectedBadgeId={selectedId} />;
+    onClose={close} badgeCrops={crops} badgeControls={controls} canPrint={!dirty && !saving && (supported || customBadge)}
+    onBadgeFrameStatus={handleFrameStatus} selectedBadgeId={selectedId} />;
 }

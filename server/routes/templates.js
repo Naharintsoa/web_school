@@ -6,12 +6,24 @@
  * POST /api/templates/:id/reset — réinitialise au template par défaut
  */
 import express from 'express';
+import Twig from 'twig';
 import { pool } from '../db.js';
 import { requireAuth, requireAnyPermission } from '../middleware/auth.js';
 
 const router = express.Router();
 const readTemplate = requireAnyPermission('documents:generate', 'bulletin:view', 'settings:view', 'admin:settings');
 const readBilanTemplate = requireAnyPermission('documents:generate', 'bulletin:view', 'settings:view', 'admin:settings', 'grades:view', 'classes:view');
+const validatedTemplateIds = new Set(['badge', 'certificat-scolarite', 'certificat-radiation', 'certificat-identite', 'certificat-reboisement']);
+
+function validateTemplate(id, code) {
+  if (!validatedTemplateIds.has(id)) return null;
+  try {
+    Twig.twig({ data: code, autoescape: true, rethrow: true });
+    return null;
+  } catch (error) {
+    return `Syntaxe Twig invalide : ${error instanceof Error ? error.message : String(error)}`;
+  }
+}
 
 // ─── Liste tous les templates ─────────────────────────────────────────────────
 router.get('/', requireAuth, requireAnyPermission('documents:generate', 'bulletin:view', 'settings:view', 'admin:settings'), async (req, res) => {
@@ -49,6 +61,8 @@ router.put('/:id', requireAuth, requireAnyPermission('settings:edit', 'admin:set
   if (typeof code !== 'string' || code.trim() === '') {
     return res.status(400).json({ error: 'Le code du template est requis' });
   }
+  const validationError = validateTemplate(req.params.id, code);
+  if (validationError) return res.status(400).json({ error: validationError });
   try {
     const { rows } = await pool.query(
       `UPDATE document_templates
@@ -71,6 +85,8 @@ router.post('/:id/reset', requireAuth, requireAnyPermission('settings:edit', 'ad
   if (typeof defaultCode !== 'string' || defaultCode.trim() === '') {
     return res.status(400).json({ error: 'Le code par défaut est requis' });
   }
+  const validationError = validateTemplate(req.params.id, defaultCode);
+  if (validationError) return res.status(400).json({ error: validationError });
   try {
     const { rows } = await pool.query(
       `UPDATE document_templates

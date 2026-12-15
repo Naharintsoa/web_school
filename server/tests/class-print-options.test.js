@@ -5,6 +5,7 @@ import { getClassPrintOptions } from '../../src/components/classes/documents/cla
 import { getDefaultTemplate } from '../../src/constants/defaultTemplates.ts';
 import { getBilanTemplateContext } from '../../src/components/bilan/bilanTemplateContext.ts';
 import { getCertificateLayoutStyle, updateCertificateColors } from '../../src/components/classes/documents/certificateColors.ts';
+import { certificatePerPage, enableCustomCertificate, isCustomCertificate } from '../../src/components/classes/documents/customDocument.ts';
 
 test('propose les impressions vérifiées pour chaque classe et année Sully', () => {
   for (const year of ['2024-2025', '2025-2026', '2026-2027']) {
@@ -107,6 +108,7 @@ test('les certificats de scolarité et de radiation affichent la signature avant
       autoescape: true,
       rethrow: true,
     });
+
     const html = template.render({
       student: { firstName: 'Alice <Test>', lastName: 'RAKOTO', parentInfo: {} },
       schoolYear: '2026-2027',
@@ -116,6 +118,36 @@ test('les certificats de scolarité et de radiation affichent la signature avant
     assert.match(html, /<div class="header">\s*<img class="certificate-logo" src="\/assets\/logo-sully\.png"[^>]*>\s*<div/);
     assert.match(html, /<div class="signature">[\s\S]*?<img src="\/assets\/signature-directrice\.jpg"[^>]*width:140px; height:50px;[\s\S]*?<p[^>]*>RAMANANIRAINY Norotahiana<\/p>/);
     assert.match(getCertificateLayoutStyle(id), /\.signature img\s*\{[^}]*width: 140px !important; height: 50px !important/);
+  }
+});
+
+test('la personnalisation est explicite et conserve le style historique dans le code éditable', () => {
+  for (const id of ['certificat-scolarite', 'certificat-radiation', 'certificat-identite', 'certificat-reboisement']) {
+    const original = getDefaultTemplate(id).code;
+    assert.equal(isCustomCertificate(id, original), false);
+    const custom = enableCustomCertificate(id, original);
+    assert.equal(isCustomCertificate(id, custom), true);
+    assert.equal(enableCustomCertificate(id, custom), custom);
+    assert.match(custom, /sully:custom-certificate/);
+    assert.match(custom, /student\.firstName/);
+    if (id === 'certificat-scolarite' || id === 'certificat-radiation') {
+      assert.ok(custom.includes(getCertificateLayoutStyle(id)));
+      assert.match(custom, /print-page\.certificates \.page/);
+    }
+    assert.doesNotThrow(() => Twig.twig({ data: custom, autoescape: true, rethrow: true }));
+  }
+  assert.equal(enableCustomCertificate('badge', 'contenu'), 'contenu');
+});
+
+test('la pagination personnalisée valide le nombre de certificats par feuille', () => {
+  const documentWith = value => ({
+    querySelector: () => value === null ? null : { getAttribute: () => value },
+  });
+  assert.equal(certificatePerPage(documentWith(null), 2), 2);
+  assert.equal(certificatePerPage(documentWith('1'), 2), 1);
+  assert.equal(certificatePerPage(documentWith('8'), 2), 8);
+  for (const value of ['0', '9', '1.5', 'abc', '']) {
+    assert.throws(() => certificatePerPage(documentWith(value), 2), /entier de 1 à 8/);
   }
 });
 

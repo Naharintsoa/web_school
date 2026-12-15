@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
+import Twig from 'twig';
 import { pool } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import studentRoutes from '../routes/students.js';
@@ -86,11 +87,79 @@ test('authentification et erreurs de base de données', async t => {
         headers,
         body: JSON.stringify({ code }),
       });
+
       assert.equal(saved.status, 200);
       const response = await fetch(`${base}/templates/badge`, { headers });
       assert.equal(response.status, 200);
       assert.equal(response.headers.get('cache-control'), 'no-store');
       assert.equal((await response.json()).code, code);
+    });
+
+    await t.test('valide et recharge un badge personnalisé avant sa génération', async () => {
+      let savedCode = '';
+      let writes = 0;
+      pool.query = async (sql, params) => {
+        if (sql.includes('FROM users u')) {
+          return { rows: [{ ...activeUser, permissions: ['settings:view', 'settings:edit'] }] };
+        }
+        if (sql.startsWith('UPDATE document_templates')) {
+          writes++;
+          savedCode = params[0];
+        }
+        return { rows: [{ id: 'badge', code: savedCode }] };
+      };
+      const url = `${base}/templates/badge`;
+      const invalid = await fetch(url, {
+        method: 'PUT', headers, body: JSON.stringify({ code: '{% if student.firstName %}' }),
+      });
+      assert.equal(invalid.status, 400);
+      assert.match((await invalid.json()).error, /Syntaxe Twig invalide/);
+      assert.equal(writes, 0);
+
+      const code = '<!-- sully:custom-badge --><style>.badge{color:#123456}</style>'
+        + '<div class="badge">{{ student.firstName }} — {{ schoolYear }}</div>';
+      assert.equal((await fetch(url, { method: 'PUT', headers, body: JSON.stringify({ code }) })).status, 200);
+      const response = await fetch(url, { headers });
+      const persisted = await response.json();
+      assert.equal(persisted.code, code);
+      const renderer = Twig.twig({ data: persisted.code, autoescape: true, rethrow: true });
+      assert.match(renderer.render({ student: { firstName: 'Alice <Test>' }, schoolYear: '2026-2027' }),
+        /Alice &lt;Test&gt; — 2026-2027/);
+    });
+
+    await t.test('valide, enregistre et recharge un certificat personnalisé avant sa génération', async () => {
+      let savedCode = '';
+      let writes = 0;
+      pool.query = async (sql, params) => {
+        if (sql.includes('FROM users u')) {
+          return { rows: [{ ...activeUser, permissions: ['settings:view', 'settings:edit'] }] };
+        }
+        if (sql.startsWith('UPDATE document_templates')) {
+          writes++;
+          savedCode = params[0];
+        }
+        return { rows: [{ id: 'certificat-scolarite', code: savedCode }] };
+      };
+      const url = `${base}/templates/certificat-scolarite`;
+      const invalid = await fetch(url, {
+        method: 'PUT', headers, body: JSON.stringify({ code: '{% if student.firstName %}' }),
+      });
+      assert.equal(invalid.status, 400);
+      assert.match((await invalid.json()).error, /Syntaxe Twig invalide/);
+      assert.equal(writes, 0);
+
+      const code = '<!-- sully:custom-certificate --><style>.page{color:#09438a}</style>'
+        + '<article class="page">{{ student.firstName }} — {{ schoolYear }}</article>';
+      const saved = await fetch(url, { method: 'PUT', headers, body: JSON.stringify({ code }) });
+      assert.equal(saved.status, 200);
+      const reloaded = await fetch(url, { headers });
+      const persisted = await reloaded.json();
+      assert.equal(persisted.code, code);
+      const renderer = Twig.twig({ data: persisted.code, autoescape: true, rethrow: true });
+      const html = renderer.render({ student: { firstName: 'Alice <Test>' }, schoolYear: '2026-2027' });
+      assert.match(html, /color:#09438a/);
+      assert.match(html, /Alice &lt;Test&gt; — 2026-2027/);
+      assert.doesNotMatch(renderer.render({ student: { firstName: 'Paul' }, schoolYear: '2026-2027' }), /Alice/);
     });
 
     await t.test('autorise la lecture du bilan aux utilisateurs des notes ou des classes uniquement', async () => {

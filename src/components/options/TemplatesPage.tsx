@@ -15,6 +15,10 @@ import { templateService } from '../../services/templateService';
 import type { TemplateDetail } from '../../services/templateService';
 import { getBilanTemplateContext } from '../bilan/bilanTemplateContext';
 import { getCertificateLayoutStyle, updateCertificateColors } from '../classes/documents/certificateColors';
+import { enableCustomBadge, enableCustomCertificate, isCertificateTemplate, isCustomBadge, isCustomCertificate } from '../classes/documents/customDocument';
+import { TemplatePrintPreview } from '../classes/documents/TemplatePrintPreview';
+import { DEFAULT_BADGE_CROP } from '../badges/badgePhotoCrop';
+import type { Student } from '../../types/student';
 
 // ─── Données de prévisualisation fictives ─────────────────────────────────────
 
@@ -40,6 +44,18 @@ const MOCK_CONTEXT = {
   schoolYear: '2024-2025',
   today: new Date().toLocaleDateString('fr-FR'),
 };
+const PREVIEW_STUDENTS: Student[] = [{
+  ...MOCK_CONTEXT.student,
+  id: 'preview', studentNumber: 1, gender: 'male', grade: '6EME', cycle: 'CYCLE3',
+  school: 'sully',
+  parentInfo: { ...MOCK_CONTEXT.student.parentInfo, fatherOccupation: '', motherOccupation: '', email: '' },
+}];
+const BADGE_PREVIEW_STUDENTS: Student[] = [{
+  ...PREVIEW_STUDENTS[0],
+  photoUrl: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="140" viewBox="0 0 100 140"><rect width="100" height="140" fill="#e2e8f0"/><circle cx="50" cy="47" r="23" fill="#94a3b8"/><path d="M10 140c2-42 17-62 40-62s38 20 40 62" fill="#94a3b8"/></svg>')}`,
+}];
+const PREVIEW_BADGE_CROPS = { preview: DEFAULT_BADGE_CROP };
+const closePreview = () => {};
 
 // ─── Construction du contenu iframe ──────────────────────────────────────────
 
@@ -149,6 +165,10 @@ function EditorPanel({ template, onSaved }: EditorPanelProps) {
   const [saveMsg, setSaveMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const defaultTpl = getDefaultTemplate(template.id);
+  const certificate = isCertificateTemplate(template.id);
+  const badge = template.id === 'badge';
+  const customizable = certificate || badge;
+  const custom = isCustomCertificate(template.id, code) || isCustomBadge(template.id, code);
 
   // Sync code when switching template
   useEffect(() => {
@@ -175,7 +195,6 @@ function EditorPanel({ template, onSaved }: EditorPanelProps) {
       setSaveMsg({ type: 'err', text: err instanceof Error ? err.message : 'Erreur' });
     } finally {
       setSaving(false);
-      setTimeout(() => setSaveMsg(null), 3000);
     }
   };
 
@@ -193,7 +212,6 @@ function EditorPanel({ template, onSaved }: EditorPanelProps) {
       setSaveMsg({ type: 'err', text: err instanceof Error ? err.message : 'Erreur' });
     } finally {
       setResetting(false);
-      setTimeout(() => setSaveMsg(null), 3000);
     }
   };
 
@@ -223,6 +241,22 @@ function EditorPanel({ template, onSaved }: EditorPanelProps) {
             {resetting ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
             Réinitialiser
           </button>
+          {customizable && !custom && (
+            <button
+              type="button"
+              onClick={() => {
+                const message = badge
+                  ? 'Activer la personnalisation complète du badge ? Enregistrez pour appliquer le nouveau rendu.'
+                  : "Activer la personnalisation complète ? Vérifiez le logo et la signature dans le code, puis enregistrez pour appliquer le nouveau rendu.";
+                if (!confirm(message)) return;
+                setCode(badge ? enableCustomBadge(template.id, code) : enableCustomCertificate(template.id, code));
+                setSaveMsg(null);
+              }}
+              className="px-3 py-1.5 text-sm rounded-lg border border-indigo-300 text-indigo-700 hover:bg-indigo-50"
+            >
+              Personnalisation complète
+            </button>
+          )}
           <button
             onClick={handleSave}
             disabled={saving}
@@ -266,11 +300,29 @@ function EditorPanel({ template, onSaved }: EditorPanelProps) {
           <div className="h-full flex flex-col">
             {/* Aide variables */}
             <div className="px-4 py-2 bg-amber-50 border-b border-amber-100 text-xs text-amber-700 flex-shrink-0">
+              {customizable && (
+                <div className="mb-1">
+                  <p>
+                    {custom
+                      ? `Mode personnalisable : le HTML et les styles contrôlent le document. Conservez le commentaire sully:custom-${badge ? 'badge' : 'certificate'}.`
+                      : 'Mode historique : la mise en page d’impression est imposée. Activez la personnalisation complète pour la modifier.'}
+                  </p>
+                  {custom && (
+                    <p>
+                      Pagination : <code>{`<meta name="sully-${badge ? 'badges' : 'certificates'}-per-page" content="1">`}</code> (1 à 8),
+                      puis adaptez les styles <code>.print-page</code> et <code>.print-cell</code>. Images locales :
+                      <code> /assets/logo-sully.png</code>{!badge && <>, <code>/assets/signature-directrice.jpg</code></>}.
+                      {badge && <> Pour cadrer les photos, placez l’image dans <code>.badge-photo</code>.</>}
+                    </p>
+                  )}
+                </div>
+              )}
               <strong>Variables :</strong>{' '}
               {[
                 '{{ student.firstName }}', '{{ student.lastName }}', '{{ student.matricule }}',
                 '{{ student.grade }}', '{{ student.dateOfBirth }}', '{{ student.photoUrl }}',
                 '{{ student.issNumber }}', '{{ school.name }}', '{{ school.logoUrl }}', '{{ schoolYear }}', '{{ today }}',
+                ...(certificate ? ['{{ student.birthCity }}', '{{ student.enrollmentDate }}', '{{ student.parentInfo.fatherName }}', '{{ student.parentInfo.motherName }}'] : []),
                 ...(template.id === 'bilan-acquis'
                   ? ['{{ student.birthCity }}', '{{ bilan.fullName }}', '{{ bilan.dateOfBirth }}', '{% for cycle in bilan.careerGrid %}']
                   : []),
@@ -286,6 +338,16 @@ function EditorPanel({ template, onSaved }: EditorPanelProps) {
               placeholder="Saisissez votre template Twig ici..."
             />
           </div>
+        ) : template.id === 'badge' || isCertificateTemplate(template.id) ? (
+          <TemplatePrintPreview
+            templateId={template.id}
+            students={template.id === 'badge' ? BADGE_PREVIEW_STUDENTS : PREVIEW_STUDENTS}
+            schoolYear={MOCK_CONTEXT.schoolYear}
+            onClose={closePreview}
+            badgeCrops={template.id === 'badge' ? PREVIEW_BADGE_CROPS : undefined}
+            previewCode={code}
+            embedded
+          />
         ) : (
           <iframe
             ref={iframeRef}

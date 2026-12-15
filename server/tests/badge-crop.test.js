@@ -6,6 +6,27 @@ import jwt from 'jsonwebtoken';
 import { pool } from '../db.js';
 import students from '../routes/students.js';
 import { applyBadgePhotoCrop, DEFAULT_BADGE_CROP, isBadgePhotoCrop } from '../../src/components/badges/badgePhotoCrop.ts';
+import { badgePerPage, enableCustomBadge, isCustomBadge } from '../../src/components/classes/documents/customDocument.ts';
+import { getDefaultTemplate } from '../../src/constants/defaultTemplates.ts';
+import Twig from 'twig';
+
+test('la personnalisation du badge est explicite et sa pagination est validée', () => {
+  const original = getDefaultTemplate('badge').code;
+  assert.equal(isCustomBadge('badge', original), false);
+  const code = enableCustomBadge('badge', original);
+  assert.equal(isCustomBadge('badge', code), true);
+  assert.equal(enableCustomBadge('badge', code), code);
+  assert.equal(enableCustomBadge('certificat-scolarite', original), original);
+  assert.match(code, /class="badge-photo"/);
+  assert.doesNotThrow(() => Twig.twig({ data: code, autoescape: true, rethrow: true }));
+  const documentWith = value => ({ querySelector: () => value === null ? null : { getAttribute: () => value } });
+  assert.equal(badgePerPage(documentWith(null), 8), 8);
+  assert.equal(badgePerPage(documentWith('1'), 8), 1);
+  assert.equal(badgePerPage(documentWith('8'), 8), 8);
+  for (const value of ['0', '9', '', '1.5']) {
+    assert.throws(() => badgePerPage(documentWith(value), 8), /entier de 1 à 8/);
+  }
+});
 
 test('le cadrage remplit le cadre sans déformer la photo', () => {
   const styles = () => {
