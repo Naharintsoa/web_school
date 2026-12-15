@@ -1,7 +1,7 @@
 export function getCertificateLayoutStyle(templateId: string): string {
   return templateId === 'certificat-scolarite' || templateId === 'certificat-radiation'
     ? `body .page {
-         border: 0 !important; outline: 0 !important; outline-offset: 0 !important; border-radius: 0 !important;
+         border: 2px dashed #2097bf !important; outline: 0 !important; outline-offset: 0 !important; border-radius: 0 !important;
          background-color: #fff !important;
          background-image: linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
            linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
@@ -9,7 +9,7 @@ export function getCertificateLayoutStyle(templateId: string): string {
            linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf) !important;
          background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom !important;
          background-size: 24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px, 24px 2px, 2px 24px !important;
-         background-repeat: no-repeat !important;
+         background-repeat: no-repeat !important; background-origin: border-box !important; background-clip: border-box !important;
        }
        body .page .header { position: relative; padding: 6px 16px 4px !important; }
        body .page .certificate-logo { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; object-fit: contain; }
