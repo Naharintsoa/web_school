@@ -207,7 +207,7 @@ const CERTIFICAT_SCOLARITE_DEFAULT = `<!DOCTYPE html>
     background-origin: border-box;
     background-clip: border-box;
     border-radius: 0;
-    padding: 0;
+    padding: 14px 0 0;
     box-sizing: border-box;
     margin: 25px;
   }
@@ -319,7 +319,7 @@ const CERTIFICAT_RADIATION_DEFAULT = `<!DOCTYPE html>
     background-origin: border-box;
     background-clip: border-box;
     border-radius: 0;
-    padding: 0;
+    padding: 14px 0 0;
     box-sizing: border-box;
     margin: 25px;
   }

@@ -1,7 +1,7 @@
 export function getCertificateLayoutStyle(templateId: string): string {
   return templateId === 'certificat-scolarite' || templateId === 'certificat-radiation'
     ? `body .page {
-         border: 2px dashed #2097bf !important; outline: 0 !important; outline-offset: 0 !important; border-radius: 0 !important;
+         border: 2px dashed #2097bf !important; outline: 0 !important; outline-offset: 0 !important; border-radius: 0 !important; padding-top: 14px !important;
          background-color: #fff !important;
          background-image: linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
            linear-gradient(#2097bf, #2097bf), linear-gradient(#2097bf, #2097bf),
